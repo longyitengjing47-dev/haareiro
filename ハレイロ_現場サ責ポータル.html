@@ -1,0 +1,2766 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ハレイロ 現場サ責ポータル | 藤井チーム</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 16px); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col max-w-md mx-auto bg-slate-100 shadow-xl relative">
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center space-x-2 max-w-[90vw]">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toast-msg">保存しました</span>
+  </div>
+
+  <!-- 固定ヘッダー -->
+  <header class="sticky top-0 z-30 bg-[#196584] text-white px-4 py-3 shadow-md">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-2.5">
+        <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center border border-white/20">
+          <i class="fa-solid fa-sun text-amber-300 text-sm"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-1.5">
+            <h1 class="text-sm font-extrabold tracking-tight">ハレイロ 現場サ責ポータル</h1>
+            <span class="text-[10px] bg-amber-400 text-slate-900 font-extrabold px-1.5 py-0.5 rounded">藤井チーム</span>
+          </div>
+          <p class="text-[10px] text-sky-100">重度訪問介護 現場・育成・ブースト管理</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-1.5">
+        <button onclick="openSettingsModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition" title="目標・お小遣い設定">
+          <i class="fa-solid fa-gear text-xs"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- サ責切り替えピル -->
+    <div class="mt-2.5 flex items-center space-x-1.5 overflow-x-auto no-scrollbar pb-0.5" id="saseki-selector"></div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 overflow-y-auto px-3.5 pt-3.5 pb-28 space-y-4">
+
+    <!-- ==================== TAB 1: ホーム ==================== -->
+    <section id="tab-home" class="space-y-4 animate-fade">
+
+      <!-- 0. 本日の日付＆半月期間バー -->
+      <div class="bg-white rounded-2xl px-4 py-2.5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <i class="fa-regular fa-calendar-check text-[#196584] text-sm"></i>
+          <span id="home-today-date" class="text-xs font-black text-slate-800">2026年12月15日（火）</span>
+        </div>
+        <span id="home-today-period" class="text-[10px] font-extrabold bg-sky-100 text-[#196584] px-2.5 py-0.5 rounded-full">12月 前半期間</span>
+      </div>
+
+      <!-- 1. 藤井チーム 年間最終ゴール（フル金額表示） -->
+      <div class="bg-gradient-to-br from-slate-900 via-[#11485e] to-[#196584] rounded-2xl p-4 text-white shadow-md">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] font-extrabold text-amber-300 flex items-center">
+            <i class="fa-solid fa-trophy mr-1.5"></i>藤井チーム 年間最終ゴール
+          </span>
+          <span id="annual-rate-badge" class="text-[10px] font-extrabold bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full">到達率 0.0%</span>
+        </div>
+        <div class="space-y-2 mt-2">
+          <div class="bg-black/25 rounded-xl p-2.5 border border-white/10">
+            <span class="text-[10px] text-amber-200/90 font-bold block">年間最終売上ゴール（月間基準）</span>
+            <div class="flex items-baseline justify-between mt-0.5 gap-2">
+              <span id="annual-target-yen" class="text-2xl font-black tracking-tight text-amber-300">52,000,000円</span>
+              <span id="annual-target-sub" class="text-[10px] text-sky-200 whitespace-nowrap">月間 0h / 週 0h</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between px-1">
+            <div>
+              <span class="text-[10px] text-sky-200 block">現在の月間売上見込</span>
+              <span id="annual-current-yen" class="text-base font-black text-white">0円</span>
+            </div>
+            <div class="text-right">
+              <span class="text-[10px] text-sky-200 block">現在の稼働時間</span>
+              <span id="annual-current-sub" class="text-xs font-bold text-sky-100">月間 0h / 週 0h</span>
+            </div>
+          </div>
+        </div>
+        <div class="w-full bg-white/15 rounded-full h-2 overflow-hidden mt-2.5">
+          <div id="annual-progress-bar" class="bg-amber-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <p id="annual-gap-text" class="text-[11px] text-sky-100 mt-2">年間ゴールまであと +0円</p>
+      </div>
+
+      <!-- 2. チーム全体 週間予定時間＆月間売上見込 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-extrabold text-slate-700 flex items-center">
+            <i class="fa-solid fa-users text-[#196584] mr-1.5"></i>藤井チーム 週間稼働＆月間売上見込
+          </span>
+          <span id="team-rate-badge" class="text-[11px] font-extrabold bg-sky-100 text-[#196584] px-2 py-0.5 rounded-full">0%</span>
+        </div>
+        <div class="flex items-baseline justify-between mb-1">
+          <div>
+            <span id="team-current-weekly" class="text-2xl font-black text-slate-900">0.0</span>
+            <span class="text-xs font-bold text-slate-500">h / 週</span>
+            <span id="team-target-weekly" class="text-xs text-slate-400 ml-1">(目標 週 0.0h)</span>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] text-slate-400 block">月間売上見込</span>
+            <span id="team-current-yen" class="text-sm font-extrabold text-[#196584]">0円</span>
+          </div>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden mb-2">
+          <div id="team-progress-bar" class="bg-[#196584] h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-500">
+          <span id="team-gap-text">週間目標まであと 0.0h</span>
+          <span class="text-slate-400">月間換算: <strong id="team-monthly-hours" class="text-slate-600">0h</strong></span>
+        </div>
+      </div>
+
+      <!-- 3. 個人担当進捗カード -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-2">
+          <span id="indiv-card-title" class="text-xs font-extrabold text-slate-700 flex items-center">
+            <i class="fa-solid fa-user-check text-emerald-600 mr-1.5"></i>担当進捗
+          </span>
+          <button onclick="switchTab('sites')" class="text-[11px] font-bold text-[#196584] hover:underline">
+            現場時間を編集 →
+          </button>
+        </div>
+        <div class="flex items-baseline justify-between mb-1.5">
+          <div>
+            <span id="indiv-current-weekly" class="text-xl font-black text-slate-900">0.0</span>
+            <span class="text-xs font-bold text-slate-500">h / 週</span>
+            <span id="indiv-target-weekly" class="text-xs text-slate-400 ml-1">/ 目標 週 0.0h</span>
+          </div>
+          <span id="indiv-current-yen" class="text-xs font-extrabold text-emerald-600">0円/月</span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden mb-1.5">
+          <div id="indiv-progress-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <p id="indiv-gap-text" class="text-[11px] text-slate-500">担当現場数: 0件</p>
+      </div>
+
+      <!-- 3.5 各サ責 週間稼働時間 共有一覧 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-2.5">
+          <div class="flex items-center space-x-1.5">
+            <i class="fa-solid fa-ranking-star text-[#196584] text-xs"></i>
+            <span class="text-xs font-extrabold text-slate-700">各サ責 週間稼働時間一覧</span>
+            <span class="text-[9px] font-bold bg-sky-100 text-[#196584] px-1.5 py-0.5 rounded">全体常時共有</span>
+          </div>
+          <span class="text-[10px] text-slate-400">タップで切替</span>
+        </div>
+        <div id="home-members-hours-list" class="space-y-2"></div>
+      </div>
+
+      <!-- 4. 利用者様 空き枠（ヘルパー募集）共有リスト -->
+      <div class="bg-emerald-50/90 rounded-2xl p-3.5 shadow-sm border border-emerald-200">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center space-x-1.5">
+            <i class="fa-solid fa-calendar-plus text-emerald-600 text-xs"></i>
+            <span class="text-xs font-extrabold text-emerald-900">利用者様 空き枠共有リスト</span>
+            <span class="text-[9px] font-bold bg-emerald-200/80 text-emerald-900 px-1.5 py-0.5 rounded">全体常時共有</span>
+          </div>
+          <span id="home-openslot-count" class="text-[10px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-full">0件</span>
+        </div>
+        <div id="home-openslot-list" class="space-y-2"></div>
+      </div>
+
+      <!-- 5. 要注意 共有リスト（全体常時共有） -->
+      <div class="bg-rose-50/90 rounded-2xl p-3.5 shadow-sm border border-rose-200">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center space-x-1.5">
+            <i class="fa-solid fa-triangle-exclamation text-rose-600 text-xs"></i>
+            <span class="text-xs font-extrabold text-rose-900">要注意 共有リスト</span>
+            <span class="text-[9px] font-bold bg-rose-200/80 text-rose-900 px-1.5 py-0.5 rounded">全体常時共有</span>
+          </div>
+          <span id="home-caution-count" class="text-[10px] font-extrabold bg-rose-600 text-white px-2 py-0.5 rounded-full">0名</span>
+        </div>
+        <div id="home-caution-list" class="space-y-2"></div>
+      </div>
+
+      <!-- 6. 時間数足りず 共有リスト（全体常時共有） -->
+      <div class="bg-amber-50/90 rounded-2xl p-3.5 shadow-sm border border-amber-200">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center space-x-1.5">
+            <i class="fa-solid fa-clock text-amber-600 text-xs"></i>
+            <span class="text-xs font-extrabold text-amber-900">時間数足りず 共有リスト</span>
+            <span class="text-[9px] font-bold bg-amber-200/80 text-amber-900 px-1.5 py-0.5 rounded">全体常時共有</span>
+          </div>
+          <span id="home-shortage-count" class="text-[10px] font-extrabold bg-amber-600 text-white px-2 py-0.5 rounded-full">0名</span>
+        </div>
+        <div id="home-shortage-list" class="space-y-2"></div>
+      </div>
+
+      <!-- 7. ヘルパー近況・チーム共有ログ（全体常時共有） -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-2.5">
+          <div class="flex items-center space-x-1.5">
+            <i class="fa-solid fa-heart-pulse text-rose-500 text-xs"></i>
+            <span class="text-xs font-extrabold text-slate-700">ヘルパー近況・チーム共有ログ</span>
+            <span class="text-[9px] font-bold bg-sky-100 text-[#196584] px-1.5 py-0.5 rounded">全体常時共有</span>
+          </div>
+          <button onclick="switchTab('sites', 'helpers')" class="text-[11px] font-bold text-[#196584] hover:underline">一覧へ →</button>
+        </div>
+        <div id="home-helper-feed" class="space-y-2.5"></div>
+      </div>
+
+      <!-- 8. 今月のブースト獲得サマリー -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-extrabold text-slate-700 flex items-center">
+            <i class="fa-solid fa-bolt text-amber-500 mr-1.5"></i>今月のブースト企画（自分の報告）
+          </span>
+          <button onclick="switchTab('boost')" class="text-[11px] font-bold text-[#196584] hover:underline">+ 企画を報告 →</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 text-center">
+          <div class="bg-amber-50 rounded-xl p-2.5 border border-amber-100">
+            <span class="text-[10px] font-bold text-amber-800 block">今月の支給対象合計</span>
+            <span id="home-boost-yen" class="text-lg font-black text-amber-600">0円</span>
+          </div>
+          <div class="bg-sky-50 rounded-xl p-2.5 border border-sky-100">
+            <span class="text-[10px] font-bold text-sky-800 block">今月の報告件数</span>
+            <span id="home-boost-count" class="text-lg font-black text-[#196584]">0件</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ブースト企画 ==================== -->
+    <section id="tab-boost" class="hidden space-y-4 animate-fade">
+      <div class="bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl p-4 text-white shadow-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-extrabold bg-black/20 px-2 py-0.5 rounded-full">売上直結インセンティブ</span>
+            <h2 class="text-base font-black mt-1">ブースト企画 実績報告</h2>
+            <p class="text-[11px] text-amber-50 mt-0.5">新規開拓・現場代行を報告して支給額を自動集計</p>
+          </div>
+          <i class="fa-solid fa-rocket text-3xl text-white/30"></i>
+        </div>
+      </div>
+
+      <form id="boost-form" onsubmit="submitBoostReport(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <span class="text-xs font-extrabold text-slate-800">新規ブースト報告入力</span>
+          <span id="boost-reporter-badge" class="text-[11px] font-bold text-[#196584] bg-sky-50 px-2 py-0.5 rounded">報告者: -</span>
+        </div>
+
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">企画区分（自動支給額計算）</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="selectBoostType('new_client')" id="btn-type-new" class="p-2.5 rounded-xl border-2 border-[#196584] bg-sky-50 text-left transition">
+              <span class="text-xs font-extrabold text-[#196584] block">① 新規開拓（1件）</span>
+              <span class="text-[10px] text-slate-600">基本 5千円 / 非常勤アテンド +3千円</span>
+            </button>
+            <button type="button" onclick="selectBoostType('sub_shift')" id="btn-type-sub" class="p-2.5 rounded-xl border border-slate-200 bg-white text-left transition">
+              <span class="text-xs font-extrabold text-slate-700 block">② 現場代行（1件）</span>
+              <span class="text-[10px] text-slate-500">基本 3千円 / 非常勤 +2千円</span>
+            </button>
+          </div>
+          <input type="hidden" id="boost-type" value="new_client">
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <label id="boost-datetime-label" class="text-[11px] font-bold text-slate-600 block mb-1">開始日時</label>
+            <input type="datetime-local" id="boost-datetime" required class="w-full max-w-full block text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-[#196584]">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 block mb-1">利用者様名</label>
+            <input type="text" id="boost-client" placeholder="例: 樋爪秀夫様" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-[#196584]">
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label id="boost-helper-label" class="text-[11px] font-bold text-slate-700">アテンドしたヘルパー名</label>
+            <span class="text-[10px] text-slate-400">※該当者がいる場合</span>
+          </div>
+          <input type="text" id="boost-helper-name" oninput="updateBoostPreview()" placeholder="ヘルパー氏名を入力" class="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-[#196584]">
+          <div class="flex items-center space-x-2">
+            <span id="boost-emp-question" class="text-[11px] text-slate-500">雇用区分:</span>
+            <button type="button" onclick="selectHelperEmployment('part')" id="emp-part" class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-[#196584] text-white">非常勤（追加支給あり）</button>
+            <button type="button" onclick="selectHelperEmployment('full')" id="emp-full" class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-white text-slate-600 border border-slate-200">常勤・なし</button>
+            <input type="hidden" id="boost-helper-emp" value="part">
+          </div>
+        </div>
+
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">補足メモ（任意）</label>
+          <input type="text" id="boost-memo" placeholder="例: 初回同行アテンド完了、急な体調不良代行など" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-[#196584]">
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-bold text-amber-800 block">今回の支給予定内訳</span>
+            <span id="boost-calc-detail" class="text-xs font-extrabold text-slate-800">基本: 5,000円 + 非常勤アテンド: 3,000円</span>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] font-bold text-amber-800 block">合計支給額</span>
+            <span id="boost-calc-total" class="text-base font-black text-amber-600">8,000円</span>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 bg-[#196584] hover:bg-[#134e66] text-white text-xs font-extrabold rounded-xl shadow-sm transition flex items-center justify-center space-x-1.5">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>この内容でブースト報告を登録する</span>
+        </button>
+      </form>
+
+      <!-- 報告履歴＆シート貼付用コピー -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-xs font-extrabold text-slate-800">ブースト報告履歴（藤井チーム）</h3>
+            <p class="text-[10px] text-slate-400">スプレッドシートへそのまま貼付できます</p>
+          </div>
+          <button onclick="copyBoostForSheet()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold rounded-lg flex items-center space-x-1 shadow-sm">
+            <i class="fa-solid fa-table"></i>
+            <span>シート貼付用コピー</span>
+          </button>
+        </div>
+
+        <div class="flex space-x-1.5">
+          <button onclick="setBoostHistoryFilter('mine')" id="filter-boost-mine" class="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-[#196584] text-white">自分の報告</button>
+          <button onclick="setBoostHistoryFilter('all')" id="filter-boost-all" class="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-slate-100 text-slate-600">藤井チーム全員</button>
+        </div>
+
+        <div id="boost-history-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 現場・育成 ==================== -->
+    <section id="tab-sites" class="hidden space-y-3.5 animate-fade">
+      <div class="bg-white p-1 rounded-xl border border-slate-200/80 grid grid-cols-2 gap-1 shadow-sm">
+        <button onclick="switchSubTab('clients')" id="subtab-clients" class="py-2 text-xs font-extrabold rounded-lg bg-[#196584] text-white transition">
+          <i class="fa-solid fa-house-medical mr-1"></i>担当現場・予定時間
+        </button>
+        <button onclick="switchSubTab('helpers')" id="subtab-helpers" class="py-2 text-xs font-extrabold rounded-lg text-slate-600 hover:bg-slate-50 transition">
+          <i class="fa-solid fa-user-nurse mr-1"></i>ヘルパー育成・近況
+        </button>
+      </div>
+
+      <!-- サブタブA: 担当現場・予定時間＆半月アクション報告 -->
+      <div id="view-clients" class="space-y-3">
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+          <div>
+            <span id="sites-owner-label" class="text-[11px] font-bold text-slate-500 block">担当現場 週間合計</span>
+            <span id="sites-total-hours" class="text-xl font-black text-[#196584]">0.0h / 週</span>
+          </div>
+          <button onclick="openAddSiteModal()" class="px-3 py-2 bg-[#196584] text-white text-xs font-extrabold rounded-xl shadow-sm flex items-center space-x-1">
+            <i class="fa-solid fa-plus"></i>
+            <span>現場を追加</span>
+          </button>
+        </div>
+
+        <!-- 利用者様 半月アクション記録帳 -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-sky-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-1.5">
+              <i class="fa-solid fa-clipboard-check text-[#196584] text-xs"></i>
+              <span class="text-xs font-extrabold text-slate-800">利用者様 半月アクション記録</span>
+            </div>
+            <button onclick="copySiteActionsForSheet()" class="px-2 py-1 bg-emerald-600 text-white text-[10px] font-extrabold rounded-lg flex items-center space-x-1">
+              <i class="fa-solid fa-copy"></i>
+              <span>履歴コピー</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between bg-slate-50 p-2 rounded-xl border border-slate-200/70 gap-1.5">
+            <div class="flex items-center space-x-1">
+              <select id="site-action-month" onchange="onChangeSiteActionPeriod()" class="text-[11px] font-extrabold bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-700"></select>
+              <div class="flex bg-white rounded-lg p-0.5 border border-slate-200">
+                <button type="button" id="btn-site-half-1" onclick="setSiteActionHalf('1')" class="px-2 py-0.5 text-[10px] font-extrabold rounded">前半</button>
+                <button type="button" id="btn-site-half-2" onclick="setSiteActionHalf('2')" class="px-2 py-0.5 text-[10px] font-extrabold rounded">後半</button>
+              </div>
+            </div>
+            <span id="site-action-progress" class="text-[11px] font-extrabold text-[#196584]">0 / 0名 済</span>
+          </div>
+          <div id="site-action-team-summary" class="flex items-center space-x-1 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <p class="text-[10px] text-slate-400">※月替わり・16日で自動切替リセット（過去分は上の年月からいつでも閲覧可）</p>
+        </div>
+
+        <div id="sites-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- サブタブB: ヘルパー育成・近況＆半月フォロー記録 -->
+      <div id="view-helpers" class="hidden space-y-3">
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-extrabold text-slate-800 block">藤井チーム 所属ヘルパー一覧</span>
+              <span id="helper-count-label" class="text-[10px] text-slate-500">担当サ責ごとに管理</span>
+            </div>
+            <button onclick="openAddHelperModal()" class="px-2.5 py-1.5 bg-[#196584] text-white text-[11px] font-extrabold rounded-xl shadow-sm flex items-center space-x-1">
+              <i class="fa-solid fa-user-plus"></i>
+              <span>ヘルパー追加</span>
+            </button>
+          </div>
+          <div class="flex space-x-1.5">
+            <button onclick="setHelperFilter('mine')" id="filter-helper-mine" class="flex-1 py-1.5 text-[11px] font-extrabold rounded-lg bg-[#196584] text-white transition">自分の担当のみ</button>
+            <button onclick="setHelperFilter('all')" id="filter-helper-all" class="flex-1 py-1.5 text-[11px] font-extrabold rounded-lg bg-slate-100 text-slate-600 transition">藤井チーム全員</button>
+          </div>
+        </div>
+
+        <!-- ヘルパー 半月フォロー記録 -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-rose-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-1.5">
+              <i class="fa-solid fa-hand-holding-heart text-rose-500 text-xs"></i>
+              <span class="text-xs font-extrabold text-slate-800">ヘルパー 半月フォロー記録</span>
+            </div>
+            <button onclick="copyHelperActionsForSheet()" class="px-2 py-1 bg-emerald-600 text-white text-[10px] font-extrabold rounded-lg flex items-center space-x-1">
+              <i class="fa-solid fa-copy"></i>
+              <span>履歴コピー</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between bg-slate-50 p-2 rounded-xl border border-slate-200/70 gap-1.5">
+            <div class="flex items-center space-x-1">
+              <select id="helper-action-month" onchange="onChangeHelperActionPeriod()" class="text-[11px] font-extrabold bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-700"></select>
+              <div class="flex bg-white rounded-lg p-0.5 border border-slate-200">
+                <button type="button" id="btn-helper-half-1" onclick="setHelperActionHalf('1')" class="px-2 py-0.5 text-[10px] font-extrabold rounded">前半</button>
+                <button type="button" id="btn-helper-half-2" onclick="setHelperActionHalf('2')" class="px-2 py-0.5 text-[10px] font-extrabold rounded">後半</button>
+              </div>
+            </div>
+            <span id="helper-action-progress" class="text-[11px] font-extrabold text-rose-600">0 / 0名 済</span>
+          </div>
+          <div id="helper-action-team-summary" class="flex items-center space-x-1 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <p class="text-[10px] text-slate-400">※フォロー結果を更新するとホームの「ヘルパー近況・チーム共有ログ」にも自動共有されます</p>
+        </div>
+
+        <div id="helpers-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 経費申請（お小遣い制） ==================== -->
+    <section id="tab-expense" class="hidden space-y-4 animate-fade">
+      <!-- お小遣い残高カード -->
+      <div class="bg-gradient-to-br from-[#196584] to-[#0f3f52] rounded-2xl p-4 text-white shadow-md">
+        <div class="flex items-center justify-between mb-1">
+          <span id="exp-allowance-owner" class="text-[11px] font-extrabold text-sky-200 flex items-center">
+            <i class="fa-solid fa-wallet mr-1.5 text-amber-300"></i>今月のお小遣い残高
+          </span>
+          <button onclick="openSettingsModal()" class="text-[10px] font-bold bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded-full text-white">
+            枠を設定 ⚙
+          </button>
+        </div>
+        <div class="flex items-baseline justify-between mt-1">
+          <div>
+            <span class="text-[10px] text-sky-200 block">現在の残金（あと使える金額）</span>
+            <span id="exp-remaining-yen" class="text-2xl font-black text-amber-300">0円</span>
+          </div>
+          <div class="text-right text-[11px]">
+            <span class="text-sky-200 block">月間お小遣い枠: <strong id="exp-budget-yen" class="text-white">0円</strong></span>
+            <span class="text-sky-200 block">今月の使用済: <strong id="exp-used-yen" class="text-white">0円</strong></span>
+          </div>
+        </div>
+        <div class="w-full bg-white/15 rounded-full h-2 overflow-hidden mt-2.5">
+          <div id="exp-allowance-bar" class="bg-amber-400 h-2 rounded-full transition-all duration-500" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- 経費入力フォーム -->
+      <form onsubmit="submitExpense(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 class="text-xs font-extrabold text-slate-800">ヘルパーケア経費 登録</h2>
+          <span id="exp-reporter-label" class="text-[10px] font-bold text-[#196584] bg-sky-50 px-2 py-0.5 rounded">申請者: -</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 block mb-1">利用日</label>
+            <input type="date" id="exp-date" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 block mb-1">経費区分</label>
+            <select id="exp-category" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-700">
+              <option value="ヘルパーケア費（食事代）">ヘルパーケア費（食事代）</option>
+              <option value="ヘルパーケア費（手土産代）">ヘルパーケア費（手土産代）</option>
+              <option value="その他">その他</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 block mb-1">金額（税込・円）</label>
+            <input type="number" id="exp-amount" placeholder="1500" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 block mb-1">対象ヘルパー・詳細メモ</label>
+            <input type="text" id="exp-memo" placeholder="例: 織田さん ランチ面談" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-[#196584] hover:bg-[#134e66] text-white text-xs font-extrabold rounded-xl shadow-sm transition">
+          お小遣いから経費を登録する
+        </button>
+      </form>
+
+      <!-- 経費履歴一覧 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold text-slate-800">今月の経費使用履歴</h3>
+          <button onclick="copyExpensesForSheet()" class="px-2.5 py-1 bg-emerald-600 text-white text-[10px] font-extrabold rounded-lg flex items-center space-x-1">
+            <i class="fa-solid fa-table"></i>
+            <span>シート貼付用コピー</span>
+          </button>
+        </div>
+        <div id="expense-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: シフト画像作成 ==================== -->
+    <section id="tab-shift" class="hidden space-y-4 animate-fade">
+      <div class="bg-gradient-to-r from-[#196584] to-teal-700 rounded-2xl p-4 text-white shadow-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-extrabold bg-white/20 px-2 py-0.5 rounded-full">月末ヘルパー送付用</span>
+            <h2 class="text-base font-black mt-1">月間シフト表 画像メーカー</h2>
+            <p class="text-[11px] text-sky-100 mt-0.5">定期シフト一括反映＋希望休・有給を入れて画像保存</p>
+          </div>
+          <i class="fa-solid fa-calendar-days text-3xl text-white/30"></i>
+        </div>
+      </div>
+
+      <!-- 1. 対象月・ヘルパー選択 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 block mb-1">対象年月</label>
+            <select id="shift-month-select" onchange="onChangeShiftTarget()" class="w-full text-xs font-extrabold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800"></select>
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 block mb-1">対象ヘルパー</label>
+            <select id="shift-helper-select" onchange="onChangeShiftTarget()" class="w-full text-xs font-extrabold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800"></select>
+          </div>
+        </div>
+
+        <!-- 定期シフト一括反映ボックス -->
+        <div class="bg-sky-50/70 rounded-xl p-3 border border-sky-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-[#196584]"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>定期シフト一括反映</span>
+            <span class="text-[10px] text-slate-500">複数現場の重ね入れOK</span>
+          </div>
+          <div class="grid grid-cols-7 gap-1" id="shift-bulk-days"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] font-bold text-slate-500 block mb-0.5">現場（利用者様）</label>
+              <select id="shift-bulk-site" onchange="onSelectShiftSite('shift-bulk-site', 'shift-bulk-start', 'shift-bulk-end')" class="w-full text-[11px] font-bold bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700"></select>
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-500 block mb-0.5">時間帯</label>
+              <div class="flex items-center space-x-1">
+                <select id="shift-bulk-start" class="w-full text-[11px] font-bold bg-white border border-slate-200 rounded-lg px-1 py-1.5"></select>
+                <span class="text-[10px] text-slate-400">〜</span>
+                <select id="shift-bulk-end" class="w-full text-[11px] font-bold bg-white border border-slate-200 rounded-lg px-1 py-1.5"></select>
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="applyBulkShiftPattern()" class="w-full py-2 bg-[#196584] hover:bg-[#134e66] text-white text-[11px] font-extrabold rounded-xl shadow-sm transition">
+            選択した曜日に一括反映する
+          </button>
+        </div>
+
+        <!-- 合計サマリー -->
+        <div class="grid grid-cols-4 gap-1.5 text-center pt-1">
+          <div class="bg-slate-50 rounded-xl p-2 border border-slate-200/70">
+            <span class="text-[9px] font-bold text-slate-400 block">出勤日数</span>
+            <span id="shift-sum-days" class="text-xs font-black text-slate-800">0日</span>
+          </div>
+          <div class="bg-sky-50 rounded-xl p-2 border border-sky-100">
+            <span class="text-[9px] font-bold text-[#196584] block">予定時間</span>
+            <span id="shift-sum-hours" class="text-xs font-black text-[#196584]">0.0h</span>
+          </div>
+          <div class="bg-rose-50 rounded-xl p-2 border border-rose-100">
+            <span class="text-[9px] font-bold text-rose-600 block">希望休</span>
+            <span id="shift-sum-reqoff" class="text-xs font-black text-rose-600">0日</span>
+          </div>
+          <div class="bg-amber-50 rounded-xl p-2 border border-amber-100">
+            <span class="text-[9px] font-bold text-amber-700 block">有給休暇</span>
+            <span id="shift-sum-paid" class="text-xs font-black text-amber-700">0日</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 日別シフト＆希望休・有給編集リスト -->
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-800">日別シフト・休み編集（タップで変更）</span>
+          <button type="button" onclick="clearMonthShift()" class="text-[10px] font-bold text-rose-500 hover:underline">今月をクリア</button>
+        </div>
+        <div id="shift-days-list" class="space-y-1.5 max-h-[380px] overflow-y-auto pr-0.5"></div>
+      </div>
+
+      <!-- 3. 連絡事項＆画像生成ボタン -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">シフト表下部メッセージ（任意）</label>
+          <input type="text" id="shift-footer-note" placeholder="例: いつもありがとうございます！変更希望があれば早めにご連絡ください。" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+        </div>
+        <button type="button" onclick="generateShiftImage()" class="w-full py-3 bg-gradient-to-r from-[#196584] to-emerald-600 text-white text-xs font-extrabold rounded-xl shadow-md flex items-center justify-center space-x-2">
+          <i class="fa-solid fa-image"></i>
+          <span>LINE送付用シフト画像を生成する</span>
+        </button>
+
+        <!-- 画像プレビュー＆保存エリア -->
+        <div id="shift-image-result" class="hidden space-y-2.5 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>シフト画像が完成しました！</span>
+            <a id="shift-download-link" download="shift.png" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold rounded-lg shadow-sm flex items-center space-x-1">
+              <i class="fa-solid fa-download"></i>
+              <span>画像を保存</span>
+            </a>
+          </div>
+          <p class="text-[10px] text-slate-400">※スマホの場合は下の画像を長押しして「写真に保存」でもLINEへ送れます</p>
+          <img id="shift-preview-img" alt="生成されたシフト表" class="w-full rounded-xl border border-slate-200 shadow-sm">
+          <canvas id="shift-canvas" class="hidden"></canvas>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ボトムナビゲーション -->
+  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-slate-200 px-1.5 pt-1.5 pb-2 safe-bottom z-30 grid grid-cols-5 gap-0.5">
+    <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[#196584]">
+      <i class="fa-solid fa-chart-pie text-sm mb-0.5"></i>
+      <span class="text-[10px] font-extrabold">ホーム</span>
+    </button>
+    <button onclick="switchTab('boost')" id="nav-boost" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400">
+      <i class="fa-solid fa-bolt text-sm mb-0.5"></i>
+      <span class="text-[10px] font-bold">ブースト</span>
+    </button>
+    <button onclick="switchTab('sites')" id="nav-sites" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400">
+      <i class="fa-solid fa-users-gear text-sm mb-0.5"></i>
+      <span class="text-[10px] font-bold">現場・育成</span>
+    </button>
+    <button onclick="switchTab('shift')" id="nav-shift" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400">
+      <i class="fa-solid fa-calendar-days text-sm mb-0.5"></i>
+      <span class="text-[10px] font-bold">シフト画像</span>
+    </button>
+    <button onclick="switchTab('expense')" id="nav-expense" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400">
+      <i class="fa-solid fa-wallet text-sm mb-0.5"></i>
+      <span class="text-[10px] font-bold">経費</span>
+    </button>
+  </nav>
+
+  <!-- 日別シフト編集モーダル -->
+  <div id="modal-edit-day-shift" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 id="day-shift-modal-title" class="text-sm font-extrabold text-slate-800">日付シフト編集</h3>
+        <button type="button" onclick="closeModal('modal-edit-day-shift')" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input type="hidden" id="edit-day-num">
+
+      <div>
+        <label class="text-[11px] font-bold text-slate-600 block mb-1">区分を選択</label>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" onclick="selectDayShiftKind('work')" id="dsk-work" class="py-2 text-[11px] font-extrabold rounded-xl border">出勤</button>
+          <button type="button" onclick="selectDayShiftKind('req_off')" id="dsk-req_off" class="py-2 text-[11px] font-extrabold rounded-xl border">希望休</button>
+          <button type="button" onclick="selectDayShiftKind('paid_leave')" id="dsk-paid_leave" class="py-2 text-[11px] font-extrabold rounded-xl border">有給休暇</button>
+          <button type="button" onclick="selectDayShiftKind('off')" id="dsk-off" class="py-2 text-[11px] font-extrabold rounded-xl border">公休(空欄)</button>
+        </div>
+        <input type="hidden" id="day-shift-kind" value="work">
+      </div>
+
+      <div id="day-shift-work-fields" class="space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+        <div>
+          <label class="text-[10px] font-bold text-slate-500 block mb-1">担当現場（利用者様）</label>
+          <select id="day-shift-site" onchange="onSelectShiftSite('day-shift-site', 'day-shift-start', 'day-shift-end')" class="w-full text-xs font-bold bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[10px] font-bold text-slate-500 block mb-1">開始時間</label>
+            <select id="day-shift-start" class="w-full text-xs font-bold bg-white border border-slate-200 rounded-lg px-2 py-1.5"></select>
+          </div>
+          <div>
+            <label class="text-[10px] font-bold text-slate-500 block mb-1">終了時間</label>
+            <select id="day-shift-end" class="w-full text-xs font-bold bg-white border border-slate-200 rounded-lg px-2 py-1.5"></select>
+          </div>
+        </div>
+        <div>
+          <label class="text-[10px] font-bold text-slate-500 block mb-1">補足メモ（任意・夜勤明け等）</label>
+          <input type="text" id="day-shift-note" placeholder="例: 2件目 18:00〜21:00 あり" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+        </div>
+      </div>
+
+      <button type="button" onclick="saveDayShiftModal()" class="w-full py-2.5 bg-[#196584] text-white text-xs font-extrabold rounded-xl">この内容で決定</button>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル群 ==================== -->
+
+  <!-- 設定モーダル（週間目標時間＆月間お小遣い枠） -->
+  <div id="modal-settings" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-3 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-slate-800">目標時間・お小遣い枠 設定</h3>
+        <button onclick="closeModal('modal-settings')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div>
+        <label class="text-[11px] font-bold text-slate-600 block mb-1">藤井チーム 年間最終ゴール（月間基準・万円）</label>
+        <input type="number" id="set-annual-target" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        <p class="text-[10px] text-slate-400 mt-0.5">※5200 と入力すると「52,000,000円」として表示されます</p>
+      </div>
+      <div id="set-members-container" class="space-y-2"></div>
+      <div class="pt-2 flex space-x-2">
+        <button onclick="resetDemoData()" class="px-3 py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl">初期データに戻す</button>
+        <button onclick="saveSettingsModal()" class="flex-1 py-2 bg-[#196584] text-white text-xs font-extrabold rounded-xl">設定を保存</button>
+      </div>
+
+      <!-- データバックアップ＆復元 -->
+      <div class="pt-3 border-t border-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-800"><i class="fa-solid fa-shield-halved text-emerald-600 mr-1"></i>データバックアップ＆復元</span>
+          <button type="button" onclick="copyBackupData()" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold rounded-lg shadow-sm flex items-center space-x-1">
+            <i class="fa-solid fa-copy"></i>
+            <span>全データをコピー</span>
+          </button>
+        </div>
+        <p class="text-[10px] text-slate-500">※機種変更やチーム共有時はコピーした文字を下に貼って復元できます</p>
+        <div class="flex space-x-1.5">
+          <input type="text" id="restore-data-input" placeholder="バックアップ文字列をここに貼り付け" class="flex-1 text-[11px] bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+          <button type="button" onclick="restoreBackupData()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-extrabold rounded-xl shrink-0">復元する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新規現場追加モーダル -->
+  <div id="modal-add-site" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <form onsubmit="submitNewSite(event)" class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-slate-800">担当現場を追加</h3>
+        <button type="button" onclick="closeModal('modal-add-site')" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div>
+        <label class="text-[11px] font-bold text-slate-600 block mb-1">利用者様名（イニシャル可）</label>
+        <input type="text" id="new-site-name" placeholder="例: 鈴木様" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">エリア</label>
+          <input type="text" id="new-site-area" placeholder="例: 藤沢" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">最寄駅</label>
+          <input type="text" id="new-site-station" placeholder="例: 藤沢駅" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">週間予定時間（h）</label>
+          <input type="number" step="0.5" id="new-site-hours" placeholder="24.0" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">シフト帯</label>
+          <select id="new-site-shift" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <option value="日勤">日勤</option>
+            <option value="夜勤">夜勤</option>
+            <option value="24h・複合">24h・複合</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="w-full py-2.5 bg-[#196584] text-white text-xs font-extrabold rounded-xl">現場を登録する</button>
+    </form>
+  </div>
+
+  <!-- 担当現場（利用者様）編集モーダル -->
+  <div id="modal-edit-site" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <form onsubmit="submitEditSite(event)" class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-slate-800">担当現場・利用者情報を編集</h3>
+        <button type="button" onclick="closeModal('modal-edit-site')" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input type="hidden" id="edit-site-id">
+      <div>
+        <label class="text-[11px] font-bold text-slate-600 block mb-1">利用者様名</label>
+        <input type="text" id="edit-site-name" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">エリア</label>
+          <input type="text" id="edit-site-area" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">最寄駅</label>
+          <input type="text" id="edit-site-station" placeholder="例: 藤沢駅" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">週間時間(h)</label>
+          <input type="number" step="0.5" id="edit-site-hours" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-bold">
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">シフト帯</label>
+          <select id="edit-site-shift" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-2 py-2">
+            <option value="日勤">日勤</option>
+            <option value="夜勤">夜勤</option>
+            <option value="24h・複合">24h・複合</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">担当サ責</label>
+          <select id="edit-site-owner" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 font-bold"></select>
+        </div>
+      </div>
+      <button type="submit" class="w-full py-2.5 bg-[#196584] text-white text-xs font-extrabold rounded-xl">変更を保存する</button>
+    </form>
+  </div>
+
+  <!-- ヘルパー情報編集・共有モーダル -->
+  <div id="modal-1on1" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <form onsubmit="submitHelperNote(event)" class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 id="modal-1on1-title" class="text-sm font-extrabold text-slate-800">ヘルパー情報・共有メモ編集</h3>
+        <button type="button" onclick="closeModal('modal-1on1')" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input type="hidden" id="note-helper-id">
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">ヘルパー氏名</label>
+          <input type="text" id="note-helper-name" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">最寄駅</label>
+          <input type="text" id="note-helper-station" placeholder="例: 海老名駅" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">役職</label>
+          <select id="note-helper-role" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <option value="ヘルパー">ヘルパー</option>
+            <option value="スーパーヘルパー">スーパーヘルパー</option>
+            <option value="コーディネーター">コーディネーター</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">担当サ責</label>
+          <select id="note-helper-owner" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold"></select>
+        </div>
+      </div>
+      <div>
+        <label class="text-[11px] font-bold text-slate-600 block mb-1">共有メモ・1on1内容</label>
+        <textarea id="note-helper-text" rows="3" placeholder="例: 夜間独り立ち完了。本人も意欲高く安定している。" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></textarea>
+      </div>
+      <div class="flex space-x-2 pt-1">
+        <button type="button" onclick="deleteHelperFromModal()" class="px-3 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold rounded-xl border border-rose-200">
+          削除
+        </button>
+        <button type="submit" class="flex-1 py-2.5 bg-[#196584] text-white text-xs font-extrabold rounded-xl">変更を保存・共有</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 新規ヘルパー追加モーダル -->
+  <div id="modal-add-helper" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <form onsubmit="submitNewHelper(event)" class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-slate-800">藤井チーム ヘルパー追加</h3>
+        <button type="button" onclick="closeModal('modal-add-helper')" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">ヘルパー氏名</label>
+          <input type="text" id="new-helper-name" placeholder="例: 山田 太郎" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">最寄駅</label>
+          <input type="text" id="new-helper-station" placeholder="例: 茅ヶ崎駅" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">役職</label>
+          <select id="new-helper-role" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <option value="ヘルパー">ヘルパー</option>
+            <option value="スーパーヘルパー">スーパーヘルパー</option>
+            <option value="コーディネーター">コーディネーター</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 block mb-1">担当サ責</label>
+          <select id="new-helper-owner" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></select>
+        </div>
+      </div>
+      <div>
+        <label class="text-[11px] font-bold text-slate-600 block mb-1">初期共有メモ（任意）</label>
+        <input type="text" id="new-helper-note" placeholder="例: 今月入社・日勤OJT開始" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+      </div>
+      <button type="submit" class="w-full py-2.5 bg-[#196584] text-white text-xs font-extrabold rounded-xl">ヘルパーを追加する</button>
+    </form>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'hareiro_fujii_portal_v3';
+    const HOURLY_YEN = 3500;
+    const WEEKS_PER_MONTH = 4.33;
+
+    const DEFAULT_MEMBERS = [
+      { id: 'nitta', name: '新田 萌斗', shortName: '新田', area: '県央・湘南', targetWeeklyH: 420.0, allowance: 15000 },
+      { id: 'takahashi', name: '高橋 陶海', shortName: '高橋', area: '湘南', targetWeeklyH: 335.0, allowance: 15000 },
+      { id: 'miyata', name: '宮田 知修', shortName: '宮田', area: '県央', targetWeeklyH: 350.0, allowance: 15000 },
+      { id: 'makabe', name: '真壁 康平', shortName: '真壁', area: '湘南', targetWeeklyH: 320.0, allowance: 15000 },
+      { id: 'kurokawa', name: '黒川 優也', shortName: '黒川', area: 'コーディネーター', targetWeeklyH: 0.0, allowance: 10000 },
+      { id: 'deguchi', name: '出口 貴子', shortName: '出口', area: '湘南', targetWeeklyH: 325.0, allowance: 15000 },
+      { id: 'higeta', name: '日下田 恵子', shortName: '日下田', area: '県央', targetWeeklyH: 175.0, allowance: 15000 }
+    ];
+
+    const DEFAULT_SITES = [
+      // 新田 萌斗 (合計 398.0h)
+      { id: 's_n1', ownerId: 'nitta', name: '樋爪秀夫様', area: '担当現場', shift: '日勤', weeklyHours: 22.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n2', ownerId: 'nitta', name: '遠藤広法様', area: '担当現場', shift: '日勤', weeklyHours: 9.5, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n3', ownerId: 'nitta', name: '飯村隆司様', area: '担当現場', shift: '日勤', weeklyHours: 18.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n4', ownerId: 'nitta', name: '櫻井寿夫様', area: '担当現場', shift: '日勤', weeklyHours: 17.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n5', ownerId: 'nitta', name: '櫻井淳子様', area: '担当現場', shift: '日勤', weeklyHours: 21.5, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n6', ownerId: 'nitta', name: '神山来地様', area: '担当現場', shift: '日勤', weeklyHours: 16.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n7', ownerId: 'nitta', name: '長尾晃様', area: '担当現場', shift: '24h・複合', weeklyHours: 44.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n8', ownerId: 'nitta', name: '依田一美様', area: '担当現場', shift: '24h・複合', weeklyHours: 42.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n9', ownerId: 'nitta', name: '阿部京子様', area: '担当現場', shift: '日勤', weeklyHours: 10.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n10', ownerId: 'nitta', name: '吉原稔様', area: '担当現場', shift: '24h・複合', weeklyHours: 40.5, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n11', ownerId: 'nitta', name: '山田実紀様', area: '担当現場', shift: '日勤', weeklyHours: 16.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n12', ownerId: 'nitta', name: '加藤直樹様', area: '担当現場', shift: '日勤', weeklyHours: 8.5, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n13', ownerId: 'nitta', name: '福田圭様', area: '担当現場', shift: '24h・複合', weeklyHours: 42.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_n14', ownerId: 'nitta', name: '大溝摂子様', area: '担当現場', shift: '24h・複合', weeklyHours: 91.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+
+      // 高橋 陶海 (合計 311.0h)
+      { id: 's_t1', ownerId: 'takahashi', name: '松添貴一様', area: '担当現場', shift: '日勤', weeklyHours: 10.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t2', ownerId: 'takahashi', name: '町田佳織様', area: '担当現場', shift: '24h・複合', weeklyHours: 43.5, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t3', ownerId: 'takahashi', name: '吉原稔様', area: '担当現場', shift: '日勤', weeklyHours: 16.5, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t4', ownerId: 'takahashi', name: '木村潤様', area: '担当現場', shift: '日勤', weeklyHours: 23.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t5', ownerId: 'takahashi', name: '甲田圭様', area: '担当現場', shift: '日勤', weeklyHours: 23.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t6', ownerId: 'takahashi', name: '森山みどり様', area: '担当現場', shift: '日勤', weeklyHours: 35.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t7', ownerId: 'takahashi', name: '森川あき子様', area: '担当現場', shift: '日勤', weeklyHours: 12.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t8', ownerId: 'takahashi', name: '笹渡文子様', area: '担当現場', shift: '日勤', weeklyHours: 18.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t9', ownerId: 'takahashi', name: '渡邉俊介様', area: '担当現場', shift: '日勤', weeklyHours: 8.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t10', ownerId: 'takahashi', name: '飯塚久美子様', area: '担当現場', shift: '日勤', weeklyHours: 8.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t11', ownerId: 'takahashi', name: '柳原岳様', area: '担当現場', shift: '日勤', weeklyHours: 16.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t12', ownerId: 'takahashi', name: '北村愛様', area: '担当現場', shift: '日勤', weeklyHours: 8.5, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t13', ownerId: 'takahashi', name: '安元悠様', area: '担当現場', shift: '24h・複合', weeklyHours: 63.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_t14', ownerId: 'takahashi', name: '林一美様', area: '担当現場', shift: '日勤', weeklyHours: 24.5, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+
+      // 宮田 知修 (合計 328.0h)
+      { id: 's_m1', ownerId: 'miyata', name: '藤原ももな様', area: '担当現場', shift: '24h・複合', weeklyHours: 69.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_m2', ownerId: 'miyata', name: '吉原稔様', area: '担当現場', shift: '日勤', weeklyHours: 12.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_m3', ownerId: 'miyata', name: '松本浩一様', area: '担当現場', shift: '24h・複合', weeklyHours: 42.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_m4', ownerId: 'miyata', name: '大郷真希生様', area: '担当現場', shift: '日勤', weeklyHours: 16.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_m5', ownerId: 'miyata', name: '山中翔太様', area: '担当現場', shift: '日勤', weeklyHours: 11.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_m6', ownerId: 'miyata', name: '石塚ゆうき様', area: '担当現場', shift: '24h・複合', weeklyHours: 49.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_m7', ownerId: 'miyata', name: '杉山弘様', area: '担当現場', shift: '日勤', weeklyHours: 11.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_m8', ownerId: 'miyata', name: '粕谷義明様', area: '担当現場', shift: '24h・複合', weeklyHours: 52.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_m9', ownerId: 'miyata', name: '安元悠様', area: '担当現場', shift: '24h・複合', weeklyHours: 56.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_m10', ownerId: 'miyata', name: '永岡真理様', area: '担当現場', shift: '日勤', weeklyHours: 10.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+
+      // 真壁 康平 (合計 296.4h)
+      { id: 's_mk1', ownerId: 'makabe', name: '藤中孝康様', area: '担当現場', shift: '日勤', weeklyHours: 24.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_mk2', ownerId: 'makabe', name: '田崎宏美様', area: '担当現場', shift: '24h・複合', weeklyHours: 50.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_mk3', ownerId: 'makabe', name: '小嶋美智代様', area: '担当現場', shift: '日勤', weeklyHours: 15.4, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_mk4', ownerId: 'makabe', name: '小林潤子様', area: '担当現場', shift: '24h・複合', weeklyHours: 71.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_mk5', ownerId: 'makabe', name: '藪本弘子様', area: '担当現場', shift: '日勤', weeklyHours: 22.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_mk6', ownerId: 'makabe', name: '粕谷義明様', area: '担当現場', shift: '24h・複合', weeklyHours: 52.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_mk7', ownerId: 'makabe', name: '小野浩様', area: '担当現場', shift: '24h・複合', weeklyHours: 62.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+
+      // 日下田 恵子 (合計 153.5h)
+      { id: 's_h1', ownerId: 'higeta', name: '網野健人様', area: '担当現場', shift: '24h・複合', weeklyHours: 98.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_h2', ownerId: 'higeta', name: '種市実佳様', area: '担当現場', shift: '24h・複合', weeklyHours: 44.5, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_h3', ownerId: 'higeta', name: '種市昌弘様', area: '担当現場', shift: '日勤', weeklyHours: 2.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_h4', ownerId: 'higeta', name: '阿部恵美子様', area: '担当現場', shift: '日勤', weeklyHours: 9.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+
+      // 出口 貴子 (合計 302.0h)
+      { id: 's_d1', ownerId: 'deguchi', name: '斎藤健様', area: '担当現場', shift: '24h・複合', weeklyHours: 84.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_d2', ownerId: 'deguchi', name: '高橋真由美様', area: '担当現場', shift: '24h・複合', weeklyHours: 58.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_d3', ownerId: 'deguchi', name: '内田淑江様', area: '担当現場', shift: '24h・複合', weeklyHours: 44.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' },
+      { id: 's_d4', ownerId: 'deguchi', name: '藪本弘子様', area: '担当現場', shift: '24h・複合', weeklyHours: 116.0, hasOpenSlot: false, slotDays: [], slotStart: '09:00', slotEnd: '17:00' }
+    ];
+
+    const DEFAULT_HELPERS = [
+      // 新田の担当
+      { id: 'h_n1', ownerId: 'nitta', name: '高橋 佑一', role: 'コーディネーター', probation: false, caution: false, shortage: false, lastNote: '現場調整・シフトフォロー安定稼働中', updatedAt: '12/10', likes: 2 },
+      { id: 'h_n2', ownerId: 'nitta', name: '臼井 進祥', role: 'スーパーヘルパー', probation: false, caution: false, shortage: false, lastNote: '重度現場の夜間帯メインで活躍中', updatedAt: '12/10', likes: 3 },
+      { id: 'h_n3', ownerId: 'nitta', name: '織田 志穂', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '中島様・安室様現場にて安定稼働', updatedAt: '12/08', likes: 1 },
+      { id: 'h_n4', ownerId: 'nitta', name: '石渡 来実', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '日勤帯を中心に丁寧なケア実施中', updatedAt: '12/07', likes: 1 },
+      { id: 'h_n5', ownerId: 'nitta', name: '佐藤 裕哉', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '夜勤シフトも安定して入れています', updatedAt: '12/06', likes: 0 },
+      { id: 'h_n6', ownerId: 'nitta', name: '島村 篤志', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '現場手順も問題なく独り立ち済', updatedAt: '12/05', likes: 0 },
+      { id: 'h_n7', ownerId: 'nitta', name: '中村 風香', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '利用者様とのコミュニケーション良好', updatedAt: '12/04', likes: 1 },
+      { id: 'h_n8', ownerId: 'nitta', name: '皆越 慎美', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '定期フォロー実施、体調面も問題なし', updatedAt: '12/03', likes: 0 },
+      // 高橋の担当
+      { id: 'h_t1', ownerId: 'takahashi', name: '黒川 優也', role: 'コーディネーター', probation: false, caution: false, shortage: false, lastNote: '湘南エリア全体調整・サ責業務サポート中', updatedAt: '12/11', likes: 2 },
+      { id: 'h_t2', ownerId: 'takahashi', name: '二上 桜', role: 'スーパーヘルパー', probation: false, caution: false, shortage: false, lastNote: '新規現場立ち上げ・新人OJTも担当', updatedAt: '12/10', likes: 3 },
+      { id: 'h_t3', ownerId: 'takahashi', name: '内海 裕香', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '杉山様現場にて安定して勤務中', updatedAt: '12/08', likes: 1 },
+      { id: 'h_t4', ownerId: 'takahashi', name: '岩本 幸一', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '夜勤帯の引き継ぎもスムーズです', updatedAt: '12/07', likes: 0 },
+      { id: 'h_t5', ownerId: 'takahashi', name: '今永 理沙', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '小林様現場にてケア内容定着', updatedAt: '12/06', likes: 1 },
+      { id: 'h_t6', ownerId: 'takahashi', name: '渡辺 岬', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: 'シフト相談済・希望通り稼働中', updatedAt: '12/05', likes: 0 },
+      { id: 'h_t7', ownerId: 'takahashi', name: '阿部 由加利', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '日勤帯メインで安定稼働中', updatedAt: '12/04', likes: 0 },
+      { id: 'h_t8', ownerId: 'takahashi', name: '市川 尚子', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '利用者様ご家族からの信頼も厚い', updatedAt: '12/03', likes: 1 },
+      { id: 'h_t9', ownerId: 'takahashi', name: '小保方 優果', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '定期面談実施、意欲的に取り組んでいます', updatedAt: '12/02', likes: 1 },
+      // 宮田の担当
+      { id: 'h_m1', ownerId: 'miyata', name: '西山 豊', role: 'コーディネーター', probation: false, caution: false, shortage: false, lastNote: '県央エリアのシフト調整・現場フォロー中', updatedAt: '12/11', likes: 2 },
+      { id: 'h_m2', ownerId: 'miyata', name: '古檜山 勇気', role: 'コーディネーター', probation: false, caution: false, shortage: false, lastNote: '大村様・青木様現場の統括フォロー中', updatedAt: '12/10', likes: 2 },
+      { id: 'h_m3', ownerId: 'miyata', name: '工藤 千里', role: 'コーディネーター', probation: false, caution: false, shortage: false, lastNote: '新人同行・シフト調整も安定対応中', updatedAt: '12/09', likes: 2 },
+      { id: 'h_m4', ownerId: 'miyata', name: '伊藤 宗隆', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '夜勤帯メインで安定して入れています', updatedAt: '12/07', likes: 1 },
+      { id: 'h_m5', ownerId: 'miyata', name: '佐生 佐和子', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '丁寧な記録と報連相ができています', updatedAt: '12/06', likes: 0 },
+      { id: 'h_m6', ownerId: 'miyata', name: '加藤 秀斗', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '県央現場の複数箇所を柔軟にカバー中', updatedAt: '12/05', likes: 1 },
+      { id: 'h_m7', ownerId: 'miyata', name: '中村 諒輔', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: 'ケア手技も安定し独り立ち済', updatedAt: '12/04', likes: 0 },
+      // 出口の担当
+      { id: 'h_d1', ownerId: 'deguchi', name: '稲葉 舞耶', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '川上様現場にて安定して勤務中', updatedAt: '12/09', likes: 1 },
+      { id: 'h_d2', ownerId: 'deguchi', name: '清水 貴夫', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '夜勤・日勤ともにバランス良く稼働中', updatedAt: '12/08', likes: 1 },
+      // 真壁の担当
+      { id: 'h_mk1', ownerId: 'makabe', name: '太田 聖来', role: 'スーパーヘルパー', probation: false, caution: false, shortage: false, lastNote: '中川様現場リーダー・新人指導も担当中', updatedAt: '12/11', likes: 3 },
+      { id: 'h_mk2', ownerId: 'makabe', name: '坂口 梨帆', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '日勤帯メインで明るく丁寧に対応中', updatedAt: '12/08', likes: 1 },
+      { id: 'h_mk3', ownerId: 'makabe', name: '臼井 優希', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '内藤様現場にてケア手順定着済', updatedAt: '12/07', likes: 0 },
+      { id: 'h_mk4', ownerId: 'makabe', name: '安齋 眞弥', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: '定期フォロー実施、問題なく継続中', updatedAt: '12/05', likes: 0 },
+      { id: 'h_mk5', ownerId: 'makabe', name: '三輪 葵月', role: 'ヘルパー', probation: false, caution: false, shortage: false, lastNote: 'シフト通り安定稼働しています', updatedAt: '12/04', likes: 1 }
+    ];
+
+    function getCurrentPeriodInfo() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const half = now.getDate() <= 15 ? '1' : '2';
+      return { month: `${yyyy}-${mm}`, half, periodKey: `${yyyy}-${mm}_H${half}` };
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getShortDateStr() {
+      const d = new Date();
+      return `${d.getMonth() + 1}/${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed.siteActions) parsed.siteActions = {};
+          if (!parsed.helperActions) parsed.helperActions = {};
+          if (!parsed.expenses) parsed.expenses = [];
+          if (!parsed.boostReports) parsed.boostReports = [];
+          if (!parsed.shiftPlans) parsed.shiftPlans = {};
+          if (!parsed.capacity) parsed.capacity = { day: '余裕あり', night: '調整可' };
+          parsed.members.forEach(m => { if (typeof m.allowance !== 'number') m.allowance = 15000; });
+          parsed.sites.forEach(s => {
+            if (typeof s.hasOpenSlot !== 'boolean') s.hasOpenSlot = false;
+            if (!Array.isArray(s.slotDays)) s.slotDays = [];
+            if (!s.slotStart) s.slotStart = '09:00';
+            if (!s.slotEnd) s.slotEnd = '17:00';
+          });
+          return parsed;
+        } catch (e) {}
+      }
+      return {
+        currentUserId: 'nitta',
+        annualTargetMan: 5200,
+        members: JSON.parse(JSON.stringify(DEFAULT_MEMBERS)),
+        sites: JSON.parse(JSON.stringify(DEFAULT_SITES)),
+        helpers: JSON.parse(JSON.stringify(DEFAULT_HELPERS)),
+        siteActions: {},
+        helperActions: {},
+        boostReports: [],
+        expenses: [],
+        shiftPlans: {},
+        capacity: { day: '余裕あり', night: '調整可' }
+      };
+    }
+
+    let appState = loadState();
+    let currentTab = 'home';
+    let currentSubTab = 'clients';
+    let boostHistoryFilter = 'mine';
+    let helperFilter = 'mine';
+    let shiftBulkSelectedDays = [];
+
+    const initPeriod = getCurrentPeriodInfo();
+    let selectedSiteActionMonth = initPeriod.month;
+    let selectedSiteActionHalf = initPeriod.half;
+    let selectedHelperActionMonth = initPeriod.month;
+    let selectedHelperActionHalf = initPeriod.half;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      document.getElementById('toast-msg').textContent = msg;
+      icon.className = isError ? 'fa-solid fa-circle-exclamation text-rose-400' : 'fa-solid fa-circle-check text-emerald-400';
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('コピーに失敗しました', true);
+      }
+      document.body.removeChild(ta);
+    }
+
+    function getCurrentMember() {
+      return appState.members.find(m => m.id === appState.currentUserId) || appState.members[0];
+    }
+
+    function getMemberName(id) {
+      const m = appState.members.find(x => x.id === id);
+      return m ? m.name : '未設定';
+    }
+
+    function getMemberShortName(id) {
+      const m = appState.members.find(x => x.id === id);
+      return m ? m.shortName : '未設定';
+    }
+
+    // ==================== サ責セレクター＆タブ切替 ====================
+    function renderSasekiSelector() {
+      const container = document.getElementById('saseki-selector');
+      container.innerHTML = appState.members.map(m => {
+        const active = m.id === appState.currentUserId;
+        return `<button onclick="selectSaseki('${m.id}')" class="px-3 py-1 rounded-full text-xs font-extrabold whitespace-nowrap transition ${active ? 'bg-amber-400 text-slate-900 shadow-sm' : 'bg-white/10 text-white hover:bg-white/20'}">${m.shortName}</button>`;
+      }).join('');
+    }
+
+    function selectSaseki(id) {
+      appState.currentUserId = id;
+      saveState();
+      renderAll();
+    }
+
+    function switchTab(tab, subTab) {
+      currentTab = tab;
+      ['home', 'boost', 'sites', 'shift', 'expense'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          nav.classList.remove('text-slate-400');
+          nav.classList.add('text-[#196584]');
+        } else {
+          nav.classList.add('text-slate-400');
+          nav.classList.remove('text-[#196584]');
+        }
+      });
+      if (tab === 'sites' && subTab) switchSubTab(subTab);
+      renderAll();
+    }
+
+    function switchSubTab(sub) {
+      currentSubTab = sub;
+      const isClients = sub === 'clients';
+      document.getElementById('view-clients').classList.toggle('hidden', !isClients);
+      document.getElementById('view-helpers').classList.toggle('hidden', isClients);
+      document.getElementById('subtab-clients').className = isClients
+        ? 'py-2 text-xs font-extrabold rounded-lg bg-[#196584] text-white transition'
+        : 'py-2 text-xs font-extrabold rounded-lg text-slate-600 hover:bg-slate-50 transition';
+      document.getElementById('subtab-helpers').className = !isClients
+        ? 'py-2 text-xs font-extrabold rounded-lg bg-[#196584] text-white transition'
+        : 'py-2 text-xs font-extrabold rounded-lg text-slate-600 hover:bg-slate-50 transition';
+    }
+
+    // ==================== 空き枠ラベル生成 ====================
+    function formatOpenSlotLabel(site) {
+      const days = (site.slotDays && site.slotDays.length > 0) ? `毎週${site.slotDays.join('・')}` : '曜日調整可';
+      const timeRange = `${site.slotStart || '09:00'}〜${site.slotEnd || '17:00'}`;
+      return `${days} ${timeRange}`;
+    }
+
+    // ==================== HOME 描画 ====================
+    function renderHome() {
+      const me = getCurrentMember();
+
+      // 0. 本日の日付＆半月期間表示
+      const now = new Date();
+      const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+      const halfLabel = now.getDate() <= 15 ? '前半（1〜15日）' : '後半（16日〜月末）';
+      document.getElementById('home-today-date').textContent = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日（${dowNames[now.getDay()]}）`;
+      document.getElementById('home-today-period').textContent = `${now.getMonth() + 1}月 ${halfLabel}`;
+
+      // チーム週間時間＆売上計算
+      const teamCurrentWeeklyH = appState.sites.reduce((sum, s) => sum + (Number(s.weeklyHours) || 0), 0);
+      const teamTargetWeeklyH = appState.members.reduce((sum, m) => sum + (Number(m.targetWeeklyH) || 0), 0);
+      const teamCurrentMonthlyH = Math.round(teamCurrentWeeklyH * WEEKS_PER_MONTH);
+      const teamCurrentYen = Math.round(teamCurrentMonthlyH * HOURLY_YEN);
+
+      // 1. 年間最終ゴール（フル金額表示）
+      const annualTargetMan = Number(appState.annualTargetMan) || 5200;
+      const annualTargetYen = Math.round(annualTargetMan * 10000);
+      const annualTargetMonthlyH = Math.round(annualTargetYen / HOURLY_YEN);
+      const annualTargetWeeklyH = Math.round(annualTargetMonthlyH / WEEKS_PER_MONTH);
+      const annualRate = annualTargetYen > 0 ? Math.min(100, (teamCurrentYen / annualTargetYen) * 100) : 0;
+      const annualGapYen = Math.max(0, annualTargetYen - teamCurrentYen);
+      const annualGapWeekly = Math.max(0, annualTargetWeeklyH - Math.round(teamCurrentWeeklyH));
+
+      document.getElementById('annual-rate-badge').textContent = `到達率 ${annualRate.toFixed(1)}%`;
+      document.getElementById('annual-target-yen').textContent = `${annualTargetYen.toLocaleString()}円`;
+      document.getElementById('annual-target-sub').textContent = `月間 ${annualTargetMonthlyH.toLocaleString()}h / 週 ${annualTargetWeeklyH.toLocaleString()}h`;
+      document.getElementById('annual-current-yen').textContent = `${teamCurrentYen.toLocaleString()}円`;
+      document.getElementById('annual-current-sub').textContent = `月間 ${teamCurrentMonthlyH.toLocaleString()}h / 週 ${teamCurrentWeeklyH.toFixed(1)}h`;
+      document.getElementById('annual-progress-bar').style.width = `${annualRate}%`;
+      document.getElementById('annual-gap-text').innerHTML = `年間ゴールまであと <strong class="text-amber-300">+${annualGapYen.toLocaleString()}円</strong>（週 +${annualGapWeekly.toLocaleString()}h）`;
+
+      // 2. チーム週間進捗
+      const teamRate = teamTargetWeeklyH > 0 ? Math.min(100, (teamCurrentWeeklyH / teamTargetWeeklyH) * 100) : 0;
+      const teamGapH = Math.max(0, teamTargetWeeklyH - teamCurrentWeeklyH);
+      document.getElementById('team-rate-badge').textContent = `${teamRate.toFixed(1)}%`;
+      document.getElementById('team-current-weekly').textContent = teamCurrentWeeklyH.toFixed(1);
+      document.getElementById('team-target-weekly').textContent = `(目標 週 ${teamTargetWeeklyH.toFixed(1)}h)`;
+      document.getElementById('team-current-yen').textContent = `${teamCurrentYen.toLocaleString()}円`;
+      document.getElementById('team-progress-bar').style.width = `${teamRate}%`;
+      document.getElementById('team-gap-text').textContent = teamGapH > 0 ? `週間目標まであと +${teamGapH.toFixed(1)}h` : '週間目標達成！';
+      document.getElementById('team-monthly-hours').textContent = `${teamCurrentMonthlyH.toLocaleString()}h`;
+
+      // 3. 個人進捗
+      const mySites = appState.sites.filter(s => s.ownerId === me.id);
+      const myWeeklyH = mySites.reduce((sum, s) => sum + (Number(s.weeklyHours) || 0), 0);
+      const myTargetH = Number(me.targetWeeklyH) || 0;
+      const myMonthlyYen = Math.round(myWeeklyH * WEEKS_PER_MONTH * HOURLY_YEN);
+      const myRate = myTargetH > 0 ? Math.min(100, (myWeeklyH / myTargetH) * 100) : (myWeeklyH > 0 ? 100 : 0);
+      document.getElementById('indiv-card-title').innerHTML = `<i class="fa-solid fa-user-check text-emerald-600 mr-1.5"></i>${me.name} 担当進捗`;
+      document.getElementById('indiv-current-weekly').textContent = myWeeklyH.toFixed(1);
+      document.getElementById('indiv-target-weekly').textContent = `/ 目標 週 ${myTargetH.toFixed(1)}h`;
+      document.getElementById('indiv-current-yen').textContent = `${myMonthlyYen.toLocaleString()}円/月`;
+      document.getElementById('indiv-progress-bar').style.width = `${myRate}%`;
+      document.getElementById('indiv-gap-text').textContent = `担当現場数: ${mySites.length}件（週間目標まであと ${Math.max(0, myTargetH - myWeeklyH).toFixed(1)}h）`;
+
+      // 3.5 各サ責 週間稼働時間一覧（全体常時共有）
+      const activeMembers = appState.members.filter(m => m.targetWeeklyH > 0 || appState.sites.some(s => s.ownerId === m.id));
+      document.getElementById('home-members-hours-list').innerHTML = activeMembers.map(m => {
+        const mSites = appState.sites.filter(s => s.ownerId === m.id);
+        const mWeekly = mSites.reduce((sum, s) => sum + (Number(s.weeklyHours) || 0), 0);
+        const mTarget = Number(m.targetWeeklyH) || 0;
+        const mRate = mTarget > 0 ? Math.min(100, (mWeekly / mTarget) * 100) : (mWeekly > 0 ? 100 : 0);
+        const isMe = m.id === me.id;
+        return `
+          <div onclick="selectSaseki('${m.id}')" class="cursor-pointer rounded-xl p-2.5 border transition ${isMe ? 'bg-sky-50/80 border-[#196584]/40' : 'bg-slate-50 border-slate-200/70 hover:bg-slate-100/70'}">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center space-x-1.5">
+                <span class="text-xs font-extrabold ${isMe ? 'text-[#196584]' : 'text-slate-800'}">${m.name}</span>
+                ${isMe ? '<span class="text-[9px] font-extrabold bg-[#196584] text-white px-1.5 py-0.5 rounded">選択中</span>' : ''}
+                <span class="text-[10px] text-slate-400">(${mSites.length}現場)</span>
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-black text-slate-900">${mWeekly.toFixed(1)}h</span>
+                <span class="text-[10px] text-slate-400"> / 目標 ${mTarget.toFixed(1)}h</span>
+              </div>
+            </div>
+            <div class="w-full bg-slate-200/80 rounded-full h-1.5 overflow-hidden">
+              <div class="${mRate >= 100 ? 'bg-emerald-500' : 'bg-[#196584]'} h-1.5 rounded-full transition-all duration-500" style="width: ${mRate}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 4. 利用者様 空き枠共有リスト（全体常時共有）
+      const openSites = appState.sites.filter(s => s.hasOpenSlot);
+      document.getElementById('home-openslot-count').textContent = `${openSites.length}件`;
+      const openListEl = document.getElementById('home-openslot-list');
+      if (openSites.length === 0) {
+        openListEl.innerHTML = `<p class="text-[11px] text-emerald-700/80 bg-white/70 rounded-xl p-2.5 text-center">現在、空き枠（ヘルパー募集枠）のある現場はありません</p>`;
+      } else {
+        openListEl.innerHTML = openSites.map(s => `
+          <div class="bg-white rounded-xl p-2.5 border border-emerald-200 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center space-x-1.5 flex-wrap gap-y-1">
+                <span class="text-xs font-extrabold text-slate-800">${s.name}</span>
+                ${s.station ? `<span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded"><i class="fa-solid fa-train-subway mr-0.5"></i>${s.station}</span>` : ''}
+                <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">${s.area}</span>
+                <span class="text-[10px] font-bold bg-sky-100 text-[#196584] px-1.5 py-0.5 rounded">担当:${getMemberShortName(s.ownerId)}</span>
+              </div>
+              <p class="text-[11px] font-extrabold text-emerald-700 mt-1"><i class="fa-regular fa-clock mr-1"></i>${formatOpenSlotLabel(s)}</p>
+            </div>
+            <button onclick="switchTab('sites', 'clients')" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200 shrink-0">編集</button>
+          </div>
+        `).join('');
+      }
+
+      // 5. 要注意 共有リスト（全体常時共有）
+      const cautionHelpers = appState.helpers.filter(h => h.caution);
+      document.getElementById('home-caution-count').textContent = `${cautionHelpers.length}名`;
+      const cautionEl = document.getElementById('home-caution-list');
+      if (cautionHelpers.length === 0) {
+        cautionEl.innerHTML = `<p class="text-[11px] text-rose-700/80 bg-white/70 rounded-xl p-2.5 text-center">現在「要注意」フラグのヘルパーはいません</p>`;
+      } else {
+        cautionEl.innerHTML = cautionHelpers.map(h => `
+          <div class="bg-white rounded-xl p-2.5 border border-rose-200">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-1.5">
+                <span class="text-xs font-extrabold text-rose-900">${h.name}</span>
+                <span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded">${h.role}</span>
+                <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">担当:${getMemberShortName(h.ownerId)}</span>
+              </div>
+              <button onclick="open1on1Modal('${h.id}')" class="text-[10px] font-bold text-rose-600 hover:underline">メモ更新 →</button>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-1">${h.lastNote || '共有メモなし'}</p>
+          </div>
+        `).join('');
+      }
+
+      // 6. 時間数足りず 共有リスト（全体常時共有）
+      const shortageHelpers = appState.helpers.filter(h => h.shortage);
+      document.getElementById('home-shortage-count').textContent = `${shortageHelpers.length}名`;
+      const shortageEl = document.getElementById('home-shortage-list');
+      if (shortageHelpers.length === 0) {
+        shortageEl.innerHTML = `<p class="text-[11px] text-amber-700/80 bg-white/70 rounded-xl p-2.5 text-center">現在「時間数足りず」のヘルパーはいません</p>`;
+      } else {
+        shortageEl.innerHTML = shortageHelpers.map(h => `
+          <div class="bg-white rounded-xl p-2.5 border border-amber-200">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-1.5 flex-wrap gap-y-1">
+                <span class="text-xs font-extrabold text-amber-900">${h.name}</span>
+                ${h.station ? `<span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded"><i class="fa-solid fa-train-subway mr-0.5"></i>${h.station}</span>` : ''}
+                <span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">${h.role}</span>
+                <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">担当:${getMemberShortName(h.ownerId)}</span>
+              </div>
+              <button onclick="open1on1Modal('${h.id}')" class="text-[10px] font-bold text-amber-700 hover:underline shrink-0">メモ更新 →</button>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-1">${h.lastNote || 'シフト追加募集中'}</p>
+          </div>
+        `).join('');
+      }
+
+      // 7. ヘルパー近況・チーム共有ログ（全体常時共有・最新6件）
+      const recentHelpers = [...appState.helpers]
+        .sort((a, b) => (b.updatedTs || 0) - (a.updatedTs || 0))
+        .slice(0, 6);
+      document.getElementById('home-helper-feed').innerHTML = recentHelpers.map(h => `
+        <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-1.5 flex-wrap gap-y-1">
+              <span class="text-xs font-extrabold text-slate-800">${h.name}</span>
+              <span class="text-[10px] font-bold bg-sky-100 text-[#196584] px-1.5 py-0.5 rounded">担当:${getMemberShortName(h.ownerId)}</span>
+              ${h.probation ? '<span class="text-[9px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded">試用期間中</span>' : ''}
+              ${h.lastFollowType ? `<span class="text-[9px] font-bold bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded">${h.lastFollowType}</span>` : ''}
+            </div>
+            <span class="text-[10px] text-slate-400">${h.updatedAt || ''}</span>
+          </div>
+          <p class="text-[11px] text-slate-600 mt-1">${h.lastNote || '近況未入力'}</p>
+          <div class="flex items-center justify-between mt-1.5">
+            <button onclick="likeHelper('${h.id}')" class="text-[10px] font-bold text-slate-500 hover:text-rose-500 bg-white px-2 py-0.5 rounded-full border border-slate-200">
+              👏 お疲れ様！ ${h.likes || 0}
+            </button>
+            <button onclick="open1on1Modal('${h.id}')" class="text-[10px] font-bold text-[#196584]">追記する</button>
+          </div>
+        </div>
+      `).join('');
+
+      // 8. 今月のブースト獲得サマリー
+      const thisMonth = getTodayStr().slice(0, 7);
+      const myBoosts = appState.boostReports.filter(r => r.sasekiId === me.id && ((r.datetime || r.date || '').startsWith(thisMonth)));
+      const myBoostTotal = myBoosts.reduce((sum, r) => sum + (Number(r.totalYen || r.sasekiYen) || 0), 0);
+      document.getElementById('home-boost-yen').textContent = `${myBoostTotal.toLocaleString()}円`;
+      document.getElementById('home-boost-count').textContent = `${myBoosts.length}件`;
+    }
+
+    function likeHelper(id) {
+      const h = appState.helpers.find(x => x.id === id);
+      if (!h) return;
+      h.likes = (h.likes || 0) + 1;
+      saveState();
+      renderHome();
+    }
+
+    // ==================== BOOST タブ ====================
+    function selectBoostType(type) {
+      document.getElementById('boost-type').value = type;
+      const isNew = type === 'new_client';
+      document.getElementById('btn-type-new').className = isNew
+        ? 'p-2.5 rounded-xl border-2 border-[#196584] bg-sky-50 text-left transition'
+        : 'p-2.5 rounded-xl border border-slate-200 bg-white text-left transition';
+      document.getElementById('btn-type-sub').className = !isNew
+        ? 'p-2.5 rounded-xl border-2 border-[#196584] bg-sky-50 text-left transition'
+        : 'p-2.5 rounded-xl border border-slate-200 bg-white text-left transition';
+
+      document.getElementById('boost-datetime-label').textContent = isNew ? '開始日時' : '支援日時';
+      document.getElementById('boost-helper-label').textContent = isNew ? 'アテンドしたヘルパー名' : '欠勤したヘルパー名';
+      document.getElementById('boost-helper-name').placeholder = isNew ? 'アテンドしたヘルパー氏名' : '欠勤したヘルパー氏名';
+      document.getElementById('emp-part').textContent = isNew ? '非常勤アテンド (+3,000円)' : '非常勤 (+2,000円)';
+      document.getElementById('emp-full').textContent = '常勤・該当なし';
+      updateBoostPreview();
+    }
+
+    function selectHelperEmployment(emp) {
+      document.getElementById('boost-helper-emp').value = emp;
+      const isPart = emp === 'part';
+      document.getElementById('emp-part').className = isPart
+        ? 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-[#196584] text-white'
+        : 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-white text-slate-600 border border-slate-200';
+      document.getElementById('emp-full').className = !isPart
+        ? 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-[#196584] text-white'
+        : 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-white text-slate-600 border border-slate-200';
+      updateBoostPreview();
+    }
+
+    function updateBoostPreview() {
+      const type = document.getElementById('boost-type').value;
+      const emp = document.getElementById('boost-helper-emp').value;
+      const isNew = type === 'new_client';
+
+      const baseYen = isNew ? 5000 : 3000;
+      const bonusYen = (emp === 'part') ? (isNew ? 3000 : 2000) : 0;
+      const total = baseYen + bonusYen;
+
+      let detail = isNew ? `新規開拓: 5,000円` : `現場代行: 3,000円`;
+      if (bonusYen > 0) {
+        detail += isNew ? ` + 非常勤アテンド: 3,000円` : ` + 非常勤: 2,000円`;
+      }
+      document.getElementById('boost-calc-detail').textContent = detail;
+      document.getElementById('boost-calc-total').textContent = `${total.toLocaleString()}円`;
+    }
+
+    function formatBoostDateTime(dtVal) {
+      if (!dtVal) return '';
+      return dtVal.replace('T', ' ');
+    }
+
+    function submitBoostReport(e) {
+      e.preventDefault();
+      const me = getCurrentMember();
+      const type = document.getElementById('boost-type').value;
+      const isNew = type === 'new_client';
+      const datetime = document.getElementById('boost-datetime').value;
+      const client = document.getElementById('boost-client').value.trim();
+      const helperName = document.getElementById('boost-helper-name').value.trim();
+      const helperEmp = document.getElementById('boost-helper-emp').value;
+      const memo = document.getElementById('boost-memo').value.trim();
+
+      const baseYen = isNew ? 5000 : 3000;
+      const bonusYen = (helperEmp === 'part') ? (isNew ? 3000 : 2000) : 0;
+      const totalYen = baseYen + bonusYen;
+
+      appState.boostReports.unshift({
+        id: 'b_' + Date.now(),
+        sasekiId: me.id,
+        sasekiName: me.name,
+        type,
+        typeLabel: isNew ? '新規開拓' : '現場代行',
+        datetime,
+        date: datetime.slice(0, 10),
+        client,
+        helperRoleLabel: isNew ? 'アテンドヘルパー' : '欠勤ヘルパー',
+        helperName,
+        helperEmp: helperEmp === 'part' ? '非常勤' : '常勤・該当なし',
+        baseYen,
+        bonusYen,
+        totalYen,
+        memo
+      });
+
+      saveState();
+      document.getElementById('boost-client').value = '';
+      document.getElementById('boost-helper-name').value = '';
+      document.getElementById('boost-memo').value = '';
+      updateBoostPreview();
+      renderAll();
+      showToast('ブースト報告を登録しました！');
+    }
+
+    function setBoostHistoryFilter(f) {
+      boostHistoryFilter = f;
+      document.getElementById('filter-boost-mine').className = f === 'mine'
+        ? 'px-2.5 py-1 text-[10px] font-bold rounded-lg bg-[#196584] text-white'
+        : 'px-2.5 py-1 text-[10px] font-bold rounded-lg bg-slate-100 text-slate-600';
+      document.getElementById('filter-boost-all').className = f === 'all'
+        ? 'px-2.5 py-1 text-[10px] font-bold rounded-lg bg-[#196584] text-white'
+        : 'px-2.5 py-1 text-[10px] font-bold rounded-lg bg-slate-100 text-slate-600';
+      renderBoostTab();
+    }
+
+    function deleteBoostReport(id) {
+      appState.boostReports = appState.boostReports.filter(r => r.id !== id);
+      saveState();
+      renderAll();
+      showToast('ブースト履歴を削除しました');
+    }
+
+    function renderBoostTab() {
+      const me = getCurrentMember();
+      document.getElementById('boost-reporter-badge').textContent = `報告者: ${me.name}`;
+      if (!document.getElementById('boost-datetime').value) {
+        document.getElementById('boost-datetime').value = `${getTodayStr()}T09:00`;
+      }
+      updateBoostPreview();
+
+      const list = boostHistoryFilter === 'mine'
+        ? appState.boostReports.filter(r => r.sasekiId === me.id)
+        : appState.boostReports;
+
+      const container = document.getElementById('boost-history-list');
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">まだブースト報告履歴がありません</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map(r => {
+        const displayTotal = r.totalYen !== undefined ? r.totalYen : (Number(r.sasekiYen || 0) + Number(r.helperYen || 0));
+        const dtStr = formatBoostDateTime(r.datetime || r.date);
+        const hLabel = r.helperRoleLabel || (r.type === 'sub_shift' ? '欠勤ヘルパー' : 'アテンドヘルパー');
+        const dtLabel = r.type === 'sub_shift' ? '支援日時' : '開始日時';
+        return `
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-1">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-1.5">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${r.typeLabel}</span>
+                <span class="text-xs font-extrabold text-slate-800">${r.client}</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="text-xs font-black text-[#196584]">+${displayTotal.toLocaleString()}円</span>
+                <button onclick="deleteBoostReport('${r.id}')" class="text-slate-300 hover:text-rose-500 text-xs" title="削除"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-500 flex-wrap gap-y-0.5">
+              <span>報告: ${r.sasekiName} / ${hLabel}: ${r.helperName || '未入力'}（${r.helperEmp}）</span>
+              <span>${dtLabel}: ${dtStr}</span>
+            </div>
+            ${r.memo ? `<p class="text-[11px] text-slate-600">${r.memo}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyBoostForSheet() {
+      const header = ['日時(開始/支援)', '対象月', '担当サ責', '企画区分', '利用者様名', '対象ヘルパー区分', 'ヘルパー氏名', '雇用区分', '基本支給額', '非常勤加算額', '合計支給額', 'メモ'].join('\t');
+      const rows = appState.boostReports.map(r => {
+        const dtStr = formatBoostDateTime(r.datetime || r.date);
+        const hLabel = r.helperRoleLabel || (r.type === 'sub_shift' ? '欠勤ヘルパー' : 'アテンドヘルパー');
+        const base = r.baseYen !== undefined ? r.baseYen : (r.sasekiYen || 0);
+        const bonus = r.bonusYen !== undefined ? r.bonusYen : (r.helperYen || 0);
+        const total = r.totalYen !== undefined ? r.totalYen : (base + bonus);
+        return [
+          dtStr, dtStr.slice(0, 7), r.sasekiName, r.typeLabel, r.client,
+          hLabel, r.helperName || '-', r.helperEmp, base, bonus, total, r.memo || ''
+        ].join('\t');
+      });
+      copyTextToClipboard([header, ...rows].join('\n'), 'ブースト一覧をシート貼付用にコピーしました！');
+    }
+
+    // ==================== 現場・半月アクション ====================
+    function populatePeriodMonthSelect(selectId, selectedVal) {
+      const sel = document.getElementById(selectId);
+      const now = new Date();
+      const opts = [];
+      for (let i = 0; i < 6; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        opts.push(`<option value="${val}" ${val === selectedVal ? 'selected' : ''}>${d.getFullYear()}年${d.getMonth() + 1}月</option>`);
+      }
+      sel.innerHTML = opts.join('');
+    }
+
+    function onChangeSiteActionPeriod() {
+      selectedSiteActionMonth = document.getElementById('site-action-month').value;
+      renderSites();
+    }
+
+    function setSiteActionHalf(h) {
+      selectedSiteActionHalf = h;
+      renderSites();
+    }
+
+    function recordSiteAction(siteId, status) {
+      const periodKey = `${selectedSiteActionMonth}_H${selectedSiteActionHalf}`;
+      if (!appState.siteActions[periodKey]) appState.siteActions[periodKey] = {};
+      const prev = appState.siteActions[periodKey][siteId] || {};
+      appState.siteActions[periodKey][siteId] = {
+        status,
+        note: prev.note || '',
+        updatedAt: getShortDateStr()
+      };
+      saveState();
+      renderSites();
+      showToast(`「${status}」で記録しました`);
+    }
+
+    function updateSiteActionNote(siteId, note) {
+      const periodKey = `${selectedSiteActionMonth}_H${selectedSiteActionHalf}`;
+      if (!appState.siteActions[periodKey]) appState.siteActions[periodKey] = {};
+      const prev = appState.siteActions[periodKey][siteId] || { status: '', updatedAt: getShortDateStr() };
+      appState.siteActions[periodKey][siteId] = { ...prev, note };
+      saveState();
+    }
+
+    function copySiteActionsForSheet() {
+      const periodKey = `${selectedSiteActionMonth}_H${selectedSiteActionHalf}`;
+      const periodLabel = `${selectedSiteActionMonth} ${selectedSiteActionHalf === '1' ? '前半(1〜15日)' : '後半(16日〜月末)'}`;
+      const records = appState.siteActions[periodKey] || {};
+      const header = ['対象期間', '担当サ責', '利用者様', 'エリア', 'アクション結果', '記録日', '補足メモ'].join('\t');
+      const rows = appState.sites.map(s => {
+        const rec = records[s.id] || {};
+        return [periodLabel, getMemberName(s.ownerId), s.name, s.area, rec.status || '未報告', rec.updatedAt || '-', rec.note || ''].join('\t');
+      });
+      copyTextToClipboard([header, ...rows].join('\n'), `${periodLabel}の利用者アクション履歴をコピーしました！`);
+    }
+
+    // 空き枠操作関数
+    function setSiteOpenSlot(siteId, hasSlot) {
+      const site = appState.sites.find(s => s.id === siteId);
+      if (!site || site.hasOpenSlot === hasSlot) return;
+      site.hasOpenSlot = hasSlot;
+      saveState();
+      renderAll();
+      showToast(site.hasOpenSlot ? `${site.name}を「空き枠あり」に設定しました` : `${site.name}を「空き枠なし」に変更しました`);
+    }
+
+    function toggleSiteSlotDay(siteId, day) {
+      const site = appState.sites.find(s => s.id === siteId);
+      if (!site) return;
+      if (!Array.isArray(site.slotDays)) site.slotDays = [];
+      const order = ['月', '火', '水', '木', '金', '土', '日'];
+      if (site.slotDays.includes(day)) {
+        site.slotDays = site.slotDays.filter(d => d !== day);
+      } else {
+        site.slotDays.push(day);
+        site.slotDays.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+      }
+      saveState();
+      renderAll();
+    }
+
+    function updateSiteSlotTime(siteId, field, val) {
+      const site = appState.sites.find(s => s.id === siteId);
+      if (!site) return;
+      site[field] = val;
+      saveState();
+      renderAll();
+    }
+
+    function buildTimeOptions(selectedVal) {
+      const times = [];
+      for (let h = 0; h < 24; h++) {
+        ['00', '30'].forEach(m => {
+          times.push(`${String(h).padStart(2, '0')}:${m}`);
+        });
+      }
+      for (let h = 0; h <= 10; h++) {
+        ['00', '30'].forEach(m => {
+          times.push(`翌${String(h).padStart(2, '0')}:${m}`);
+        });
+      }
+      return times.map(t => `<option value="${t}" ${t === selectedVal ? 'selected' : ''}>${t}</option>`).join('');
+    }
+
+    function renderSites() {
+      const me = getCurrentMember();
+      const mySites = appState.sites.filter(s => s.ownerId === me.id);
+      const totalH = mySites.reduce((sum, s) => sum + (Number(s.weeklyHours) || 0), 0);
+
+      document.getElementById('sites-owner-label').textContent = `${me.name} 担当現場 週間合計`;
+      document.getElementById('sites-total-hours').textContent = `${totalH.toFixed(1)}h / 週`;
+
+      populatePeriodMonthSelect('site-action-month', selectedSiteActionMonth);
+      document.getElementById('btn-site-half-1').className = selectedSiteActionHalf === '1'
+        ? 'px-2 py-0.5 text-[10px] font-extrabold rounded bg-[#196584] text-white'
+        : 'px-2 py-0.5 text-[10px] font-bold rounded text-slate-600';
+      document.getElementById('btn-site-half-2').className = selectedSiteActionHalf === '2'
+        ? 'px-2 py-0.5 text-[10px] font-extrabold rounded bg-[#196584] text-white'
+        : 'px-2 py-0.5 text-[10px] font-bold rounded text-slate-600';
+
+      const periodKey = `${selectedSiteActionMonth}_H${selectedSiteActionHalf}`;
+      const records = appState.siteActions[periodKey] || {};
+      const doneCount = mySites.filter(s => records[s.id] && records[s.id].status).length;
+      document.getElementById('site-action-progress').textContent = `${doneCount} / ${mySites.length}名 済`;
+
+      // サ責別完了サマリー
+      document.getElementById('site-action-team-summary').innerHTML = appState.members
+        .filter(m => appState.sites.some(s => s.ownerId === m.id))
+        .map(m => {
+          const mSites = appState.sites.filter(s => s.ownerId === m.id);
+          const mDone = mSites.filter(s => records[s.id] && records[s.id].status).length;
+          const allDone = mDone === mSites.length;
+          return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${allDone ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${m.shortName} ${mDone}/${mSites.length}</span>`;
+        }).join('');
+
+      const actionTypes = [
+        { label: 'お宅訪問', activeClass: 'bg-emerald-600 text-white border-emerald-600' },
+        { label: '電話対応', activeClass: 'bg-sky-600 text-white border-sky-600' },
+        { label: '対応不要', activeClass: 'bg-slate-600 text-white border-slate-600' },
+        { label: 'できず', activeClass: 'bg-rose-600 text-white border-rose-600' }
+      ];
+      const daysList = ['月', '火', '水', '木', '金', '土', '日'];
+
+      document.getElementById('sites-list').innerHTML = mySites.map(s => {
+        const rec = records[s.id] || {};
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="flex items-center space-x-1.5 flex-wrap gap-y-1">
+                  <span class="text-sm font-black text-slate-800">${s.name}</span>
+                  ${s.station ? `<span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded"><i class="fa-solid fa-train-subway mr-0.5"></i>${s.station}</span>` : ''}
+                  <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">${s.area}</span>
+                  <span class="text-[10px] font-bold bg-sky-50 text-[#196584] px-1.5 py-0.5 rounded">${s.shift}</span>
+                </div>
+              </div>
+              <div class="flex items-center space-x-1 shrink-0">
+                <button onclick="adjustSiteHours('${s.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-black text-xs">-1</button>
+                <span class="text-sm font-black text-[#196584] px-1.5">${Number(s.weeklyHours).toFixed(1)}h</span>
+                <button onclick="adjustSiteHours('${s.id}', 1)" class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-black text-xs">+1</button>
+                <button onclick="openEditSiteModal('${s.id}')" class="w-7 h-7 rounded-lg bg-sky-50 text-[#196584] hover:bg-sky-100 text-xs ml-1" title="編集"><i class="fa-solid fa-pen"></i></button>
+                <button onclick="deleteSite('${s.id}')" class="w-7 h-7 rounded-lg text-slate-300 hover:text-rose-500 text-xs" title="削除"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </div>
+
+            <!-- 空き枠（ヘルパー募集枠）タップ設定 -->
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-extrabold text-slate-700">空き枠（ヘルパー募集）</span>
+                <div class="flex bg-white p-0.5 rounded-lg border border-slate-200">
+                  <button type="button" onclick="setSiteOpenSlot('${s.id}', false)" class="px-2.5 py-1 rounded-md text-[10px] font-extrabold transition ${!s.hasOpenSlot ? 'bg-slate-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50'}">
+                    空き枠なし
+                  </button>
+                  <button type="button" onclick="setSiteOpenSlot('${s.id}', true)" class="px-2.5 py-1 rounded-md text-[10px] font-extrabold transition ${s.hasOpenSlot ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50'}">
+                    空き枠あり
+                  </button>
+                </div>
+              </div>
+              ${s.hasOpenSlot ? `
+                <div class="space-y-2 pt-2 border-t border-slate-200/70">
+                  <div class="grid grid-cols-7 gap-1">
+                    ${daysList.map(d => {
+                      const active = (s.slotDays || []).includes(d);
+                      return `<button type="button" onclick="toggleSiteSlotDay('${s.id}', '${d}')" class="py-1 text-[10px] font-extrabold rounded-lg border ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'}">${d}</button>`;
+                    }).join('')}
+                  </div>
+                  <div class="flex items-center space-x-1.5">
+                    <select onchange="updateSiteSlotTime('${s.id}', 'slotStart', this.value)" class="flex-1 text-[11px] font-bold bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-700">
+                      ${buildTimeOptions(s.slotStart || '09:00')}
+                    </select>
+                    <span class="text-xs font-bold text-slate-400">〜</span>
+                    <select onchange="updateSiteSlotTime('${s.id}', 'slotEnd', this.value)" class="flex-1 text-[11px] font-bold bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-700">
+                      ${buildTimeOptions(s.slotEnd || '17:00')}
+                    </select>
+                  </div>
+                  <p class="text-[10px] font-bold text-emerald-700">ホーム共有中: ${formatOpenSlotLabel(s)}</p>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- 半月アクション報告4ボタン -->
+            <div class="pt-1 border-t border-slate-100 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold text-slate-500">半月アクション報告</span>
+                <span class="text-[10px] font-bold ${rec.status ? 'text-emerald-600' : 'text-amber-600'}">${rec.status ? `済 (${rec.updatedAt})` : '未報告'}</span>
+              </div>
+              <div class="grid grid-cols-4 gap-1">
+                ${actionTypes.map(at => {
+                  const isSel = rec.status === at.label;
+                  return `<button type="button" onclick="recordSiteAction('${s.id}', '${at.label}')" class="py-1.5 text-[10px] font-extrabold rounded-lg border transition ${isSel ? at.activeClass : 'bg-white text-slate-600 border-slate-200'}">${at.label}</button>`;
+                }).join('')}
+              </div>
+              <input type="text" value="${rec.note || ''}" onchange="updateSiteActionNote('${s.id}', this.value)" placeholder="対応メモ（任意）" class="w-full text-[11px] bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1 text-slate-700">
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function adjustSiteHours(siteId, delta) {
+      const s = appState.sites.find(x => x.id === siteId);
+      if (!s) return;
+      s.weeklyHours = Math.max(0, Number(s.weeklyHours) + delta);
+      saveState();
+      renderAll();
+    }
+
+    function deleteSite(siteId) {
+      appState.sites = appState.sites.filter(s => s.id !== siteId);
+      saveState();
+      renderAll();
+      showToast('現場を削除しました');
+    }
+
+    function openEditSiteModal(siteId) {
+      const s = appState.sites.find(x => x.id === siteId);
+      if (!s) return;
+      document.getElementById('edit-site-id').value = s.id;
+      document.getElementById('edit-site-name').value = s.name;
+      document.getElementById('edit-site-area').value = s.area;
+      document.getElementById('edit-site-station').value = s.station || '';
+      document.getElementById('edit-site-hours').value = s.weeklyHours;
+      document.getElementById('edit-site-shift').value = s.shift || '日勤';
+      const sel = document.getElementById('edit-site-owner');
+      sel.innerHTML = appState.members.map(m => `<option value="${m.id}" ${m.id === s.ownerId ? 'selected' : ''}>${m.name}</option>`).join('');
+      document.getElementById('modal-edit-site').classList.remove('hidden');
+    }
+
+    function submitEditSite(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-site-id').value;
+      const s = appState.sites.find(x => x.id === id);
+      if (!s) return;
+      s.name = document.getElementById('edit-site-name').value.trim();
+      s.area = document.getElementById('edit-site-area').value.trim();
+      s.station = document.getElementById('edit-site-station').value.trim();
+      s.weeklyHours = Number(document.getElementById('edit-site-hours').value) || 0;
+      s.shift = document.getElementById('edit-site-shift').value;
+      s.ownerId = document.getElementById('edit-site-owner').value;
+      saveState();
+      closeModal('modal-edit-site');
+      renderAll();
+      showToast('現場・利用者情報を更新しました');
+    }
+
+    function openAddSiteModal() {
+      document.getElementById('modal-add-site').classList.remove('hidden');
+    }
+
+    function submitNewSite(e) {
+      e.preventDefault();
+      const me = getCurrentMember();
+      appState.sites.push({
+        id: 's_' + Date.now(),
+        ownerId: me.id,
+        name: document.getElementById('new-site-name').value.trim(),
+        area: document.getElementById('new-site-area').value.trim(),
+        station: document.getElementById('new-site-station').value.trim(),
+        weeklyHours: Number(document.getElementById('new-site-hours').value) || 0,
+        shift: document.getElementById('new-site-shift').value,
+        hasOpenSlot: false,
+        slotDays: [],
+        slotStart: '09:00',
+        slotEnd: '17:00'
+      });
+      saveState();
+      closeModal('modal-add-site');
+      e.target.reset();
+      renderAll();
+      showToast('新しい現場を追加しました');
+    }
+
+    // ==================== ヘルパー育成・近況＆半月フォロー ====================
+    function setHelperFilter(f) {
+      helperFilter = f;
+      document.getElementById('filter-helper-mine').className = f === 'mine'
+        ? 'flex-1 py-1.5 text-[11px] font-extrabold rounded-lg bg-[#196584] text-white transition'
+        : 'flex-1 py-1.5 text-[11px] font-extrabold rounded-lg bg-slate-100 text-slate-600 transition';
+      document.getElementById('filter-helper-all').className = f === 'all'
+        ? 'flex-1 py-1.5 text-[11px] font-extrabold rounded-lg bg-[#196584] text-white transition'
+        : 'flex-1 py-1.5 text-[11px] font-extrabold rounded-lg bg-slate-100 text-slate-600 transition';
+      renderHelpers();
+    }
+
+    function toggleHelperCheck(helperId, key) {
+      const h = appState.helpers.find(x => x.id === helperId);
+      if (!h) return;
+      h[key] = !h[key];
+      saveState();
+      renderAll();
+    }
+
+    function onChangeHelperActionPeriod() {
+      selectedHelperActionMonth = document.getElementById('helper-action-month').value;
+      renderHelpers();
+    }
+
+    function setHelperActionHalf(h) {
+      selectedHelperActionHalf = h;
+      renderHelpers();
+    }
+
+    function recordHelperAction(helperId, status) {
+      const periodKey = `${selectedHelperActionMonth}_H${selectedHelperActionHalf}`;
+      if (!appState.helperActions[periodKey]) appState.helperActions[periodKey] = {};
+      const prev = appState.helperActions[periodKey][helperId] || {};
+      const todayShort = getShortDateStr();
+      appState.helperActions[periodKey][helperId] = {
+        status,
+        note: prev.note || '',
+        updatedAt: todayShort
+      };
+
+      // ホームのヘルパー近況ログへ自動共有
+      const h = appState.helpers.find(x => x.id === helperId);
+      if (h) {
+        h.lastFollowType = status;
+        h.updatedAt = todayShort;
+        h.updatedTs = Date.now();
+        if (prev.note) {
+          h.lastNote = `【${status}】${prev.note}`;
+        } else {
+          h.lastNote = `【${status}】半月フォローを実施しました`;
+        }
+      }
+
+      saveState();
+      renderAll();
+      showToast(`「${status}」を記録＆ホームへ共有しました`);
+    }
+
+    function updateHelperActionNote(helperId, note) {
+      const periodKey = `${selectedHelperActionMonth}_H${selectedHelperActionHalf}`;
+      if (!appState.helperActions[periodKey]) appState.helperActions[periodKey] = {};
+      const prev = appState.helperActions[periodKey][helperId] || { status: '', updatedAt: getShortDateStr() };
+      appState.helperActions[periodKey][helperId] = { ...prev, note };
+
+      const h = appState.helpers.find(x => x.id === helperId);
+      if (h && note.trim()) {
+        h.lastNote = prev.status ? `【${prev.status}】${note.trim()}` : note.trim();
+        h.updatedAt = getShortDateStr();
+        h.updatedTs = Date.now();
+      }
+      saveState();
+      renderHome();
+    }
+
+    function copyHelperActionsForSheet() {
+      const periodKey = `${selectedHelperActionMonth}_H${selectedHelperActionHalf}`;
+      const periodLabel = `${selectedHelperActionMonth} ${selectedHelperActionHalf === '1' ? '前半(1〜15日)' : '後半(16日〜月末)'}`;
+      const records = appState.helperActions[periodKey] || {};
+      const header = ['対象期間', '担当サ責', 'ヘルパー氏名', '役職', 'ケア方法', '記録日', 'ケア内容メモ'].join('\t');
+      const rows = appState.helpers.map(h => {
+        const rec = records[h.id] || {};
+        return [periodLabel, getMemberName(h.ownerId), h.name, h.role, rec.status || '未実施', rec.updatedAt || '-', rec.note || ''].join('\t');
+      });
+      copyTextToClipboard([header, ...rows].join('\n'), `${periodLabel}のヘルパーフォロー履歴をコピーしました！`);
+    }
+
+    function renderHelpers() {
+      const me = getCurrentMember();
+      const targetHelpers = helperFilter === 'mine'
+        ? appState.helpers.filter(h => h.ownerId === me.id)
+        : appState.helpers;
+
+      document.getElementById('helper-count-label').textContent = helperFilter === 'mine'
+        ? `${me.name} 担当: ${targetHelpers.length}名`
+        : `藤井チーム全員: ${targetHelpers.length}名`;
+
+      populatePeriodMonthSelect('helper-action-month', selectedHelperActionMonth);
+      document.getElementById('btn-helper-half-1').className = selectedHelperActionHalf === '1'
+        ? 'px-2 py-0.5 text-[10px] font-extrabold rounded bg-rose-600 text-white'
+        : 'px-2 py-0.5 text-[10px] font-bold rounded text-slate-600';
+      document.getElementById('btn-helper-half-2').className = selectedHelperActionHalf === '2'
+        ? 'px-2 py-0.5 text-[10px] font-extrabold rounded bg-rose-600 text-white'
+        : 'px-2 py-0.5 text-[10px] font-bold rounded text-slate-600';
+
+      const periodKey = `${selectedHelperActionMonth}_H${selectedHelperActionHalf}`;
+      const records = appState.helperActions[periodKey] || {};
+      const myHelpers = appState.helpers.filter(h => h.ownerId === me.id);
+      const myDone = myHelpers.filter(h => records[h.id] && records[h.id].status).length;
+      document.getElementById('helper-action-progress').textContent = `${myDone} / ${myHelpers.length}名 済`;
+
+      document.getElementById('helper-action-team-summary').innerHTML = appState.members
+        .filter(m => appState.helpers.some(h => h.ownerId === m.id))
+        .map(m => {
+          const mH = appState.helpers.filter(h => h.ownerId === m.id);
+          const mD = mH.filter(h => records[h.id] && records[h.id].status).length;
+          return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${mD === mH.length ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${m.shortName} ${mD}/${mH.length}</span>`;
+        }).join('');
+
+      const followTypes = [
+        { label: '現場対面', activeClass: 'bg-emerald-600 text-white border-emerald-600' },
+        { label: '食事対面', activeClass: 'bg-amber-600 text-white border-amber-600' },
+        { label: 'LINEケア', activeClass: 'bg-sky-600 text-white border-sky-600' },
+        { label: '通話ケア', activeClass: 'bg-indigo-600 text-white border-indigo-600' },
+        { label: 'できず', activeClass: 'bg-rose-600 text-white border-rose-600' }
+      ];
+
+      const container = document.getElementById('helpers-list');
+      if (targetHelpers.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200/80">該当するヘルパーがいません</div>`;
+        return;
+      }
+
+      container.innerHTML = targetHelpers.map(h => {
+        const rec = records[h.id] || {};
+        const roleBadge = h.role === 'コーディネーター'
+          ? 'bg-purple-100 text-purple-800'
+          : (h.role === 'スーパーヘルパー' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600');
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-1.5 flex-wrap gap-y-1">
+                <span class="text-sm font-black text-slate-800">${h.name}</span>
+                ${h.station ? `<span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded"><i class="fa-solid fa-train-subway mr-0.5"></i>${h.station}</span>` : ''}
+                <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded ${roleBadge}">${h.role}</span>
+                <span class="text-[10px] font-bold bg-sky-50 text-[#196584] px-1.5 py-0.5 rounded">担当:${getMemberShortName(h.ownerId)}</span>
+              </div>
+              <button onclick="open1on1Modal('${h.id}')" class="text-[10px] font-extrabold text-[#196584] bg-sky-50 hover:bg-sky-100 px-2.5 py-1 rounded-lg flex items-center space-x-1 shrink-0">
+                <i class="fa-solid fa-pen text-[9px]"></i>
+                <span>編集</span>
+              </button>
+            </div>
+
+            <!-- ステータス3項目（試用期間中[緑] / 要注意[赤] / 時間数足りず[赤]） -->
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="toggleHelperCheck('${h.id}', 'probation')" class="py-1.5 text-[10px] font-extrabold rounded-xl border transition ${h.probation ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-50 text-slate-500 border-slate-200'}">
+                ${h.probation ? '✓ ' : ''}試用期間中
+              </button>
+              <button type="button" onclick="toggleHelperCheck('${h.id}', 'caution')" class="py-1.5 text-[10px] font-extrabold rounded-xl border transition ${h.caution ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-slate-50 text-slate-500 border-slate-200'}">
+                ${h.caution ? '⚠ ' : ''}要注意
+              </button>
+              <button type="button" onclick="toggleHelperCheck('${h.id}', 'shortage')" class="py-1.5 text-[10px] font-extrabold rounded-xl border transition ${h.shortage ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-slate-50 text-slate-500 border-slate-200'}">
+                ${h.shortage ? '⏰ ' : ''}時間数足りず
+              </button>
+            </div>
+
+            <!-- 半月フォロー記録5ボタン -->
+            <div class="pt-1 border-t border-slate-100 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold text-slate-500">半月フォロー記録</span>
+                <span class="text-[10px] font-bold ${rec.status ? 'text-emerald-600' : 'text-slate-400'}">${rec.status ? `済 (${rec.updatedAt})` : '未実施'}</span>
+              </div>
+              <div class="grid grid-cols-5 gap-1">
+                ${followTypes.map(ft => {
+                  const isSel = rec.status === ft.label;
+                  return `<button type="button" onclick="recordHelperAction('${h.id}', '${ft.label}')" class="py-1.5 text-[9px] font-extrabold rounded-lg border transition ${isSel ? ft.activeClass : 'bg-white text-slate-600 border-slate-200'}">${ft.label}</button>`;
+                }).join('')}
+              </div>
+              <input type="text" value="${rec.note || ''}" onchange="updateHelperActionNote('${h.id}', this.value)" placeholder="ケア内容メモ（ホームにも自動共有）" class="w-full text-[11px] bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1 text-slate-700">
+            </div>
+
+            <div class="bg-slate-50 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-600 flex items-center justify-between">
+              <span class="truncate">${h.lastNote || '共有メモなし'}</span>
+              <span class="text-[9px] text-slate-400 ml-2 shrink-0">${h.updatedAt || ''}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function open1on1Modal(helperId) {
+      const h = appState.helpers.find(x => x.id === helperId);
+      if (!h) return;
+      document.getElementById('note-helper-id').value = h.id;
+      document.getElementById('modal-1on1-title').textContent = `${h.name} 情報編集・共有メモ`;
+      document.getElementById('note-helper-name').value = h.name;
+      document.getElementById('note-helper-station').value = h.station || '';
+      document.getElementById('note-helper-role').value = h.role || 'ヘルパー';
+      document.getElementById('note-helper-text').value = h.lastNote || '';
+      const sel = document.getElementById('note-helper-owner');
+      sel.innerHTML = appState.members.map(m => `<option value="${m.id}" ${m.id === h.ownerId ? 'selected' : ''}>${m.name}</option>`).join('');
+      document.getElementById('modal-1on1').classList.remove('hidden');
+    }
+
+    function submitHelperNote(e) {
+      e.preventDefault();
+      const id = document.getElementById('note-helper-id').value;
+      const h = appState.helpers.find(x => x.id === id);
+      if (!h) return;
+      h.name = document.getElementById('note-helper-name').value.trim();
+      h.station = document.getElementById('note-helper-station').value.trim();
+      h.role = document.getElementById('note-helper-role').value;
+      h.ownerId = document.getElementById('note-helper-owner').value;
+      h.lastNote = document.getElementById('note-helper-text').value.trim();
+      h.updatedAt = getShortDateStr();
+      h.updatedTs = Date.now();
+      saveState();
+      closeModal('modal-1on1');
+      renderAll();
+      showToast('ヘルパー情報を更新・共有しました');
+    }
+
+    function deleteHelperFromModal() {
+      const id = document.getElementById('note-helper-id').value;
+      appState.helpers = appState.helpers.filter(x => x.id !== id);
+      saveState();
+      closeModal('modal-1on1');
+      renderAll();
+      showToast('ヘルパーを削除しました');
+    }
+
+    function openAddHelperModal() {
+      const me = getCurrentMember();
+      const sel = document.getElementById('new-helper-owner');
+      sel.innerHTML = appState.members.map(m => `<option value="${m.id}" ${m.id === me.id ? 'selected' : ''}>${m.name}</option>`).join('');
+      document.getElementById('modal-add-helper').classList.remove('hidden');
+    }
+
+    function submitNewHelper(e) {
+      e.preventDefault();
+      appState.helpers.unshift({
+        id: 'h_' + Date.now(),
+        ownerId: document.getElementById('new-helper-owner').value,
+        name: document.getElementById('new-helper-name').value.trim(),
+        station: document.getElementById('new-helper-station').value.trim(),
+        role: document.getElementById('new-helper-role').value,
+        probation: true,
+        caution: false,
+        shortage: false,
+        lastNote: document.getElementById('new-helper-note').value.trim() || '新規登録・OJT開始',
+        updatedAt: getShortDateStr(),
+        updatedTs: Date.now(),
+        likes: 0
+      });
+      saveState();
+      closeModal('modal-add-helper');
+      e.target.reset();
+      renderAll();
+      showToast('新しいヘルパーを登録しました');
+    }
+
+    // ==================== 経費お小遣いタブ ====================
+    function submitExpense(e) {
+      e.preventDefault();
+      const me = getCurrentMember();
+      appState.expenses.unshift({
+        id: 'ex_' + Date.now(),
+        sasekiId: me.id,
+        sasekiName: me.name,
+        date: document.getElementById('exp-date').value,
+        category: document.getElementById('exp-category').value,
+        amount: Number(document.getElementById('exp-amount').value) || 0,
+        memo: document.getElementById('exp-memo').value.trim()
+      });
+      saveState();
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('exp-memo').value = '';
+      renderExpenses();
+      showToast('お小遣いから経費を登録しました');
+    }
+
+    function deleteExpense(id) {
+      appState.expenses = appState.expenses.filter(x => x.id !== id);
+      saveState();
+      renderExpenses();
+      showToast('経費履歴を削除しました');
+    }
+
+    function copyExpensesForSheet() {
+      const thisMonth = getTodayStr().slice(0, 7);
+      const list = appState.expenses.filter(ex => (ex.date || '').startsWith(thisMonth));
+      const header = ['利用日', '申請サ責', '経費区分', '金額(円)', '詳細メモ'].join('\t');
+      const rows = list.map(ex => [ex.date, ex.sasekiName, ex.category, ex.amount, ex.memo].join('\t'));
+      copyTextToClipboard([header, ...rows].join('\n'), '今月の経費履歴をシート貼付用にコピーしました！');
+    }
+
+    function renderExpenses() {
+      const me = getCurrentMember();
+      if (!document.getElementById('exp-date').value) {
+        document.getElementById('exp-date').value = getTodayStr();
+      }
+      document.getElementById('exp-reporter-label').textContent = `申請者: ${me.name}`;
+      document.getElementById('exp-allowance-owner').innerHTML = `<i class="fa-solid fa-wallet mr-1.5 text-amber-300"></i>${me.name} 今月のお小遣い残高`;
+
+      const thisMonth = getTodayStr().slice(0, 7);
+      const myMonthExp = appState.expenses.filter(ex => ex.sasekiId === me.id && (ex.date || '').startsWith(thisMonth));
+      const budget = Number(me.allowance) || 0;
+      const used = myMonthExp.reduce((sum, ex) => sum + (Number(ex.amount) || 0), 0);
+      const remaining = budget - used;
+      const pct = budget > 0 ? Math.max(0, Math.min(100, (remaining / budget) * 100)) : 0;
+
+      const remEl = document.getElementById('exp-remaining-yen');
+      remEl.textContent = `${remaining.toLocaleString()}円`;
+      remEl.className = remaining < 0 ? 'text-2xl font-black text-rose-300' : 'text-2xl font-black text-amber-300';
+      document.getElementById('exp-budget-yen').textContent = `${budget.toLocaleString()}円`;
+      document.getElementById('exp-used-yen').textContent = `${used.toLocaleString()}円`;
+
+      const barEl = document.getElementById('exp-allowance-bar');
+      barEl.style.width = `${pct}%`;
+      barEl.className = remaining < 0 ? 'bg-rose-400 h-2 rounded-full transition-all duration-500' : 'bg-amber-400 h-2 rounded-full transition-all duration-500';
+
+      const container = document.getElementById('expense-list');
+      if (myMonthExp.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">今月の経費使用履歴はまだありません</p>`;
+        return;
+      }
+
+      container.innerHTML = myMonthExp.map(ex => `
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 flex items-center justify-between">
+          <div>
+            <div class="flex items-center space-x-1.5">
+              <span class="text-[10px] font-extrabold bg-sky-100 text-[#196584] px-2 py-0.5 rounded">${ex.category}</span>
+              <span class="text-[10px] text-slate-400">${ex.date}</span>
+            </div>
+            <p class="text-xs font-bold text-slate-800 mt-1">${ex.memo}</p>
+          </div>
+          <div class="flex items-center space-x-2">
+            <span class="text-sm font-black text-slate-900">-${Number(ex.amount).toLocaleString()}円</span>
+            <button onclick="deleteExpense('${ex.id}')" class="text-slate-300 hover:text-rose-500 text-xs"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== 設定モーダル ====================
+    function openSettingsModal() {
+      document.getElementById('set-annual-target').value = appState.annualTargetMan || 5200;
+      document.getElementById('set-members-container').innerHTML = appState.members.map(m => `
+        <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80 space-y-1.5">
+          <span class="text-xs font-extrabold text-slate-800 block">${m.name}</span>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] font-bold text-slate-500 block">週間目標時間 (h)</label>
+              <input type="number" step="0.5" id="set-target-${m.id}" value="${m.targetWeeklyH}" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold">
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-500 block">月間お小遣い枠 (円)</label>
+              <input type="number" step="500" id="set-allowance-${m.id}" value="${m.allowance || 15000}" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold">
+            </div>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('modal-settings').classList.remove('hidden');
+    }
+
+    function saveSettingsModal() {
+      appState.annualTargetMan = Number(document.getElementById('set-annual-target').value) || 5200;
+      appState.members.forEach(m => {
+        const tVal = Number(document.getElementById(`set-target-${m.id}`).value);
+        const aVal = Number(document.getElementById(`set-allowance-${m.id}`).value);
+        if (!isNaN(tVal)) m.targetWeeklyH = tVal;
+        if (!isNaN(aVal)) m.allowance = aVal;
+      });
+      saveState();
+      closeModal('modal-settings');
+      renderAll();
+      showToast('目標時間とお小遣い枠を保存しました');
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = loadState();
+      closeModal('modal-settings');
+      renderAll();
+      showToast('初期データにリセットしました');
+    }
+
+    function copyBackupData() {
+      const jsonStr = JSON.stringify(appState);
+      copyTextToClipboard(jsonStr, '現在の全データをバックアップ用にコピーしました！');
+    }
+
+    function restoreBackupData() {
+      const raw = document.getElementById('restore-data-input').value.trim();
+      if (!raw) {
+        showToast('バックアップ文字列を貼り付けてください', true);
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.members || !parsed.sites || !parsed.helpers) {
+          throw new Error('Invalid format');
+        }
+        appState = parsed;
+        saveState();
+        document.getElementById('restore-data-input').value = '';
+        closeModal('modal-settings');
+        renderAll();
+        showToast('バックアップデータを復元しました！');
+      } catch (e) {
+        showToast('データの形式が正しくありません', true);
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // ==================== シフト画像メーカー ====================
+    function initShiftSelectors() {
+      const mSel = document.getElementById('shift-month-select');
+      if (mSel.options.length === 0) {
+        const now = new Date();
+        const opts = [];
+        for (let i = -1; i <= 3; i++) {
+          const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+          const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const defSel = (i === 1) ? 'selected' : '';
+          opts.push(`<option value="${val}" ${defSel}>${d.getFullYear()}年${d.getMonth() + 1}月分</option>`);
+        }
+        mSel.innerHTML = opts.join('');
+      }
+
+      const hSel = document.getElementById('shift-helper-select');
+      const prevH = hSel.value;
+      hSel.innerHTML = appState.helpers.map(h =>
+        `<option value="${h.id}" ${h.id === prevH ? 'selected' : ''}>${h.name}（担当:${getMemberShortName(h.ownerId)}）</option>`
+      ).join('');
+
+      const sSel = document.getElementById('shift-bulk-site');
+      const prevS = sSel.value;
+      const siteOptionsHtml = [
+        `<option value="社内研修（ワークショップ）" ${prevS === '社内研修（ワークショップ）' ? 'selected' : ''}>📚 社内研修（ワークショップ）</option>`,
+        ...appState.sites.map(s =>
+          `<option value="${s.name}" ${s.name === prevS ? 'selected' : ''}>${s.name}（${getMemberShortName(s.ownerId)}）</option>`
+        )
+      ].join('');
+      sSel.innerHTML = siteOptionsHtml;
+
+      const startSel = document.getElementById('shift-bulk-start');
+      const endSel = document.getElementById('shift-bulk-end');
+      if (startSel.options.length === 0) {
+        startSel.innerHTML = buildTimeOptions('09:00');
+        endSel.innerHTML = buildTimeOptions('17:00');
+      }
+
+      const daysList = ['月', '火', '水', '木', '金', '土', '日'];
+      document.getElementById('shift-bulk-days').innerHTML = daysList.map(d => {
+        const active = shiftBulkSelectedDays.includes(d);
+        return `<button type="button" onclick="toggleShiftBulkDay('${d}')" class="py-1 text-[10px] font-extrabold rounded-lg border transition ${active ? 'bg-[#196584] text-white border-[#196584]' : 'bg-white text-slate-600 border-slate-200'}">${d}</button>`;
+      }).join('');
+    }
+
+    function toggleShiftBulkDay(day) {
+      if (shiftBulkSelectedDays.includes(day)) {
+        shiftBulkSelectedDays = shiftBulkSelectedDays.filter(d => d !== day);
+      } else {
+        shiftBulkSelectedDays.push(day);
+      }
+      initShiftSelectors();
+    }
+
+    function onChangeShiftTarget() {
+      document.getElementById('shift-image-result').classList.add('hidden');
+      renderShiftTab();
+    }
+
+    function getShiftPlanKey() {
+      const m = document.getElementById('shift-month-select').value;
+      const h = document.getElementById('shift-helper-select').value;
+      return `${m}_${h}`;
+    }
+
+    function parseTimeToHours(str) {
+      if (!str) return 0;
+      const isNext = str.startsWith('翌');
+      const clean = str.replace('翌', '');
+      const [hh, mm] = clean.split(':').map(Number);
+      return (isNext ? 24 : 0) + hh + (mm / 60);
+    }
+
+    function parseShiftDurationHours(startStr, endStr, siteName) {
+      if (siteName === '社内研修（ワークショップ）') {
+        return 8.0;
+      }
+      let s = parseTimeToHours(startStr);
+      let e = parseTimeToHours(endStr);
+      if (e <= s) e += 24;
+      return Math.round((e - s) * 10) / 10;
+    }
+
+    function onSelectShiftSite(siteSelectId, startSelectId, endSelectId) {
+      const siteVal = document.getElementById(siteSelectId).value;
+      if (siteVal === '社内研修（ワークショップ）') {
+        document.getElementById(startSelectId).value = '12:00';
+        document.getElementById(endSelectId).value = '16:00';
+      }
+    }
+
+    function applyBulkShiftPattern() {
+      if (shiftBulkSelectedDays.length === 0) {
+        showToast('曜日を1つ以上タップして選択してください', true);
+        return;
+      }
+      const monthStr = document.getElementById('shift-month-select').value;
+      const [yyyy, mm] = monthStr.split('-').map(Number);
+      const daysInMonth = new Date(yyyy, mm, 0).getDate();
+      const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+
+      const site = document.getElementById('shift-bulk-site').value;
+      const start = document.getElementById('shift-bulk-start').value;
+      const end = document.getElementById('shift-bulk-end').value;
+
+      const key = getShiftPlanKey();
+      if (!appState.shiftPlans[key]) appState.shiftPlans[key] = {};
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dow = dowNames[new Date(yyyy, mm - 1, d).getDay()];
+        if (shiftBulkSelectedDays.includes(dow)) {
+          const existing = appState.shiftPlans[key][d];
+          // 既に入力されている希望休・有給休暇は上書き保護
+          if (existing && (existing.kind === 'req_off' || existing.kind === 'paid_leave')) {
+            continue;
+          }
+          if (existing && existing.kind === 'work' && existing.site !== site) {
+            const addHrs = parseShiftDurationHours(start, end, site);
+            const extraText = `2件目: ${site} ${start}〜${end}(${addHrs}h)`;
+            existing.note = existing.note ? `${existing.note} / ${extraText}` : extraText;
+          } else {
+            appState.shiftPlans[key][d] = {
+              kind: 'work',
+              site,
+              start,
+              end,
+              note: existing && existing.note ? existing.note : ''
+            };
+          }
+        }
+      }
+
+      saveState();
+      renderShiftTab();
+      showToast('選択した曜日にシフトを一括反映しました！');
+    }
+
+    function clearMonthShift() {
+      const key = getShiftPlanKey();
+      appState.shiftPlans[key] = {};
+      saveState();
+      document.getElementById('shift-image-result').classList.add('hidden');
+      renderShiftTab();
+      showToast('選択中の月のシフトをクリアしました');
+    }
+
+    function openDayShiftModal(dayNum) {
+      const monthStr = document.getElementById('shift-month-select').value;
+      const [yyyy, mm] = monthStr.split('-').map(Number);
+      const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+      const dow = dowNames[new Date(yyyy, mm - 1, dayNum).getDay()];
+
+      document.getElementById('edit-day-num').value = dayNum;
+      document.getElementById('day-shift-modal-title').textContent = `${mm}月${dayNum}日（${dow}）の予定編集`;
+
+      const siteSel = document.getElementById('day-shift-site');
+      siteSel.innerHTML = [
+        `<option value="社内研修（ワークショップ）">📚 社内研修（ワークショップ）</option>`,
+        ...appState.sites.map(s => `<option value="${s.name}">${s.name}</option>`)
+      ].join('');
+      const stSel = document.getElementById('day-shift-start');
+      const enSel = document.getElementById('day-shift-end');
+      stSel.innerHTML = buildTimeOptions('09:00');
+      enSel.innerHTML = buildTimeOptions('17:00');
+
+      const key = getShiftPlanKey();
+      const entry = (appState.shiftPlans[key] || {})[dayNum];
+
+      if (entry) {
+        selectDayShiftKind(entry.kind || 'work');
+        if (entry.site) siteSel.value = entry.site;
+        if (entry.start) stSel.value = entry.start;
+        if (entry.end) enSel.value = entry.end;
+        document.getElementById('day-shift-note').value = entry.note || '';
+      } else {
+        selectDayShiftKind('work');
+        document.getElementById('day-shift-note').value = '';
+      }
+
+      document.getElementById('modal-edit-day-shift').classList.remove('hidden');
+    }
+
+    function selectDayShiftKind(kind) {
+      document.getElementById('day-shift-kind').value = kind;
+      const styles = {
+        work: 'bg-[#196584] text-white border-[#196584]',
+        req_off: 'bg-rose-600 text-white border-rose-600',
+        paid_leave: 'bg-amber-500 text-white border-amber-500',
+        off: 'bg-slate-600 text-white border-slate-600'
+      };
+      ['work', 'req_off', 'paid_leave', 'off'].forEach(k => {
+        const btn = document.getElementById(`dsk-${k}`);
+        btn.className = k === kind
+          ? `py-2 text-[11px] font-extrabold rounded-xl border ${styles[k]}`
+          : 'py-2 text-[11px] font-extrabold rounded-xl border bg-white text-slate-600 border-slate-200';
+      });
+      document.getElementById('day-shift-work-fields').classList.toggle('hidden', kind !== 'work');
+    }
+
+    function saveDayShiftModal() {
+      const dayNum = Number(document.getElementById('edit-day-num').value);
+      const kind = document.getElementById('day-shift-kind').value;
+      const key = getShiftPlanKey();
+      if (!appState.shiftPlans[key]) appState.shiftPlans[key] = {};
+
+      if (kind === 'off') {
+        delete appState.shiftPlans[key][dayNum];
+      } else if (kind === 'req_off' || kind === 'paid_leave') {
+        appState.shiftPlans[key][dayNum] = { kind };
+      } else {
+        appState.shiftPlans[key][dayNum] = {
+          kind: 'work',
+          site: document.getElementById('day-shift-site').value,
+          start: document.getElementById('day-shift-start').value,
+          end: document.getElementById('day-shift-end').value,
+          note: document.getElementById('day-shift-note').value.trim()
+        };
+      }
+
+      saveState();
+      closeModal('modal-edit-day-shift');
+      renderShiftTab();
+    }
+
+    function renderShiftTab() {
+      initShiftSelectors();
+      const monthStr = document.getElementById('shift-month-select').value;
+      if (!monthStr) return;
+      const [yyyy, mm] = monthStr.split('-').map(Number);
+      const daysInMonth = new Date(yyyy, mm, 0).getDate();
+      const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+
+      const key = getShiftPlanKey();
+      const plan = appState.shiftPlans[key] || {};
+
+      let workDays = 0;
+      let totalHours = 0;
+      let reqOffDays = 0;
+      let paidLeaveDays = 0;
+      const rowsHtml = [];
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dowIdx = new Date(yyyy, mm - 1, d).getDay();
+        const dow = dowNames[dowIdx];
+        const entry = plan[d];
+        const dowColor = dowIdx === 0 ? 'text-rose-600' : (dowIdx === 6 ? 'text-sky-600' : 'text-slate-600');
+
+        let badgeHtml = `<span class="text-[11px] text-slate-400">公休（タップで予定追加）</span>`;
+        if (entry) {
+          if (entry.kind === 'req_off') {
+            reqOffDays++;
+            badgeHtml = `<span class="text-[11px] font-extrabold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-full">🌸 希望休</span>`;
+          } else if (entry.kind === 'paid_leave') {
+            paidLeaveDays++;
+            badgeHtml = `<span class="text-[11px] font-extrabold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">✨ 有給休暇</span>`;
+          } else if (entry.kind === 'work') {
+            workDays++;
+            const h = parseShiftDurationHours(entry.start, entry.end, entry.site);
+            totalHours += h;
+            const isWorkshop = entry.site === '社内研修（ワークショップ）';
+            badgeHtml = `
+              <div class="flex items-center space-x-1.5 flex-wrap">
+                ${isWorkshop
+                  ? `<span class="text-[11px] font-extrabold bg-purple-100 text-purple-800 px-2 py-0.5 rounded">📚 ${entry.site}</span>`
+                  : `<span class="text-xs font-extrabold text-slate-800">${entry.site}</span>`
+                }
+                <span class="text-[11px] font-bold text-[#196584] bg-sky-50 px-1.5 py-0.5 rounded">${entry.start}〜${entry.end} (${isWorkshop ? '稼働8.0h換算' : `${h}h`})</span>
+                ${entry.note ? `<span class="text-[10px] text-slate-500">※${entry.note}</span>` : ''}
+              </div>
+            `;
+          }
+        }
+
+        rowsHtml.push(`
+          <div onclick="openDayShiftModal(${d})" class="cursor-pointer flex items-center justify-between p-2.5 rounded-xl border transition ${entry ? 'bg-white border-slate-200 hover:border-[#196584]' : 'bg-slate-50/70 border-slate-100 hover:bg-slate-100/70'}">
+            <div class="flex items-center space-x-2.5 min-w-0">
+              <div class="w-12 shrink-0 text-left">
+                <span class="text-xs font-black text-slate-800">${mm}/${d}</span>
+                <span class="text-[10px] font-extrabold ${dowColor} ml-0.5">(${dow})</span>
+              </div>
+              <div class="min-w-0 truncate">${badgeHtml}</div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 ml-2 shrink-0"></i>
+          </div>
+        `);
+      }
+
+      document.getElementById('shift-sum-days').textContent = `${workDays}日`;
+      document.getElementById('shift-sum-hours').textContent = `${totalHours.toFixed(1)}h`;
+      document.getElementById('shift-sum-reqoff').textContent = `${reqOffDays}日`;
+      document.getElementById('shift-sum-paid').textContent = `${paidLeaveDays}日`;
+      document.getElementById('shift-days-list').innerHTML = rowsHtml.join('');
+    }
+
+    function generateShiftImage() {
+      const monthStr = document.getElementById('shift-month-select').value;
+      const helperId = document.getElementById('shift-helper-select').value;
+      const helper = appState.helpers.find(h => h.id === helperId);
+      if (!monthStr || !helper) return;
+
+      const [yyyy, mm] = monthStr.split('-').map(Number);
+      const daysInMonth = new Date(yyyy, mm, 0).getDate();
+      const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+      const key = getShiftPlanKey();
+      const plan = appState.shiftPlans[key] || {};
+      const footerNote = document.getElementById('shift-footer-note').value.trim();
+
+      let workDays = 0;
+      let totalHours = 0;
+      let reqOffDays = 0;
+      let paidLeaveDays = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const entry = plan[d];
+        if (!entry) continue;
+        if (entry.kind === 'req_off') reqOffDays++;
+        else if (entry.kind === 'paid_leave') paidLeaveDays++;
+        else if (entry.kind === 'work') {
+          workDays++;
+          totalHours += parseShiftDurationHours(entry.start, entry.end, entry.site);
+        }
+      }
+
+      const canvas = document.getElementById('shift-canvas');
+      const W = 1080;
+      const rowH = 44;
+      const headerH = 225;
+      const tableHeaderH = 48;
+      const footerH = footerNote ? 115 : 65;
+      const H = headerH + tableHeaderH + (daysInMonth * rowH) + footerH;
+
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // 背景
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      // ヘッダー背景
+      ctx.fillStyle = '#196584';
+      ctx.fillRect(0, 0, W, 132);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 22px "Noto Sans JP", sans-serif';
+      ctx.fillText(`ハレイロ 重度訪問介護 ｜ 藤井チーム（担当サ責: ${getMemberName(helper.ownerId)}）`, 44, 46);
+
+      ctx.font = '900 40px "Noto Sans JP", sans-serif';
+      ctx.fillText(`${yyyy}年${mm}月度 シフト予定表`, 44, 102);
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 34px "Noto Sans JP", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${helper.name} 様`, W - 44, 98);
+      ctx.textAlign = 'left';
+
+      // サマリーバー
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(36, 148, W - 72, 62);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(36, 148, W - 72, 62);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 23px "Noto Sans JP", sans-serif';
+      ctx.fillText(`出勤日数: ${workDays}日`, 64, 187);
+      ctx.fillStyle = '#196584';
+      ctx.fillText(`合計予定時間: ${totalHours.toFixed(1)}時間`, 300, 187);
+      ctx.fillStyle = '#be123c';
+      ctx.fillText(`希望休: ${reqOffDays}日`, 645, 187);
+      ctx.fillStyle = '#b45309';
+      ctx.fillText(`有給休暇: ${paidLeaveDays}日`, 855, 187);
+
+      // テーブルヘッダー
+      const tableTop = headerH;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(36, tableTop, W - 72, tableHeaderH);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px "Noto Sans JP", sans-serif';
+      ctx.fillText('日付', 56, tableTop + 31);
+      ctx.fillText('曜日', 135, tableTop + 31);
+      ctx.fillText('担当現場 / 休暇区分', 205, tableTop + 31);
+      ctx.fillText('勤務時間帯', 495, tableTop + 31);
+      ctx.fillText('備考・補足', 805, tableTop + 31);
+
+      // 日別行描画
+      for (let d = 1; d <= daysInMonth; d++) {
+        const y = tableTop + tableHeaderH + ((d - 1) * rowH);
+        const dowIdx = new Date(yyyy, mm - 1, d).getDay();
+        const dow = dowNames[dowIdx];
+        const entry = plan[d];
+
+        // 行背景
+        if (entry && entry.kind === 'req_off') ctx.fillStyle = '#fff1f2';
+        else if (entry && entry.kind === 'paid_leave') ctx.fillStyle = '#fffbeb';
+        else if (entry && entry.kind === 'work' && entry.site === '社内研修（ワークショップ）') ctx.fillStyle = '#f5f3ff';
+        else if (dowIdx === 0) ctx.fillStyle = '#fef2f2';
+        else if (dowIdx === 6) ctx.fillStyle = '#f0f9ff';
+        else ctx.fillStyle = d % 2 === 0 ? '#ffffff' : '#f8fafc';
+
+        ctx.fillRect(36, y, W - 72, rowH);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(36, y, W - 72, rowH);
+
+        // 日付・曜日
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 20px "Inter", sans-serif';
+        ctx.fillText(`${mm}/${String(d).padStart(2, '0')}`, 54, y + 29);
+
+        ctx.fillStyle = dowIdx === 0 ? '#dc2626' : (dowIdx === 6 ? '#0284c7' : '#475569');
+        ctx.font = 'bold 20px "Noto Sans JP", sans-serif';
+        ctx.fillText(`(${dow})`, 138, y + 29);
+
+        if (!entry) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '19px "Noto Sans JP", sans-serif';
+          ctx.fillText('公休', 205, y + 29);
+        } else if (entry.kind === 'req_off') {
+          ctx.fillStyle = '#e11d48';
+          ctx.font = 'bold 21px "Noto Sans JP", sans-serif';
+          ctx.fillText('【希望休】', 205, y + 29);
+        } else if (entry.kind === 'paid_leave') {
+          ctx.fillStyle = '#d97706';
+          ctx.font = 'bold 21px "Noto Sans JP", sans-serif';
+          ctx.fillText('【有給休暇】', 205, y + 29);
+        } else if (entry.kind === 'work') {
+          const hrs = parseShiftDurationHours(entry.start, entry.end, entry.site);
+          const isWorkshop = entry.site === '社内研修（ワークショップ）';
+          ctx.fillStyle = isWorkshop ? '#6d28d9' : '#0f172a';
+          ctx.font = 'bold 20px "Noto Sans JP", sans-serif';
+          ctx.fillText(isWorkshop ? `【研修】ワークショップ` : `${entry.site}`, 205, y + 29);
+
+          ctx.fillStyle = '#196584';
+          ctx.font = 'bold 20px "Noto Sans JP", sans-serif';
+          ctx.fillText(isWorkshop ? `${entry.start}〜${entry.end} (稼働8.0h換算)` : `${entry.start}〜${entry.end} (${hrs}h)`, 495, y + 29);
+
+          if (entry.note) {
+            ctx.fillStyle = '#475569';
+            ctx.font = '18px "Noto Sans JP", sans-serif';
+            ctx.fillText(entry.note.slice(0, 14), 805, y + 29);
+          }
+        }
+      }
+
+      // フッター
+      const footY = tableTop + tableHeaderH + (daysInMonth * rowH) + 16;
+      if (footerNote) {
+        ctx.fillStyle = '#f0f9ff';
+        ctx.fillRect(36, footY, W - 72, 46);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 19px "Noto Sans JP", sans-serif';
+        ctx.fillText(`連絡事項: ${footerNote}`, 54, footY + 30);
+      }
+      ctx.fillStyle = '#64748b';
+      ctx.font = '17px "Noto Sans JP", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`作成日: ${getTodayStr()} ｜ ハレイロ藤井チーム`, W - 40, H - 18);
+      ctx.textAlign = 'left';
+
+      const dataUrl = canvas.toDataURL('image/png');
+      document.getElementById('shift-preview-img').src = dataUrl;
+      const dlLink = document.getElementById('shift-download-link');
+      dlLink.href = dataUrl;
+      dlLink.download = `${yyyy}年${mm}月シフト_${helper.name.replace(/\s+/g, '')}.png`;
+      document.getElementById('shift-image-result').classList.remove('hidden');
+      showToast('シフト表画像を生成しました！');
+    }
+
+    function renderAll() {
+      renderSasekiSelector();
+      if (currentTab === 'home') renderHome();
+      if (currentTab === 'boost') renderBoostTab();
+      if (currentTab === 'sites') {
+        renderSites();
+        renderHelpers();
+      }
+      if (currentTab === 'shift') renderShiftTab();
+      if (currentTab === 'expense') renderExpenses();
+    }
+
+    window.onload = function () {
+      renderAll();
+    };
+  </script>
+</body>
+</html>
